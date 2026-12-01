@@ -108,6 +108,13 @@ backported: empty buckets follow the existing light/dark theme, while success,
 warning and failure colors remain unchanged. SIWC still awaits metadata from
 the supported CodexProxy; the existing polling and credential layout are retained.
 
+Selective fixes from v2.1.2/v2.2.0 protect awaited credential refreshes and quota
+inspection results, exclude failed-only local models from pricing suggestions,
+honor pricing-query cancellation, preserve fine-tuned model IDs after whitespace
+in channel prefixes, and retain the primary quota observation time and newer
+response-header observations. Historical totals, pricing, layout and polling
+remain unchanged; the ledger records the excluded v2 features and pending choices.
+
 Existing databases receive a backed-up migration that reduces stored latency scatter samples from at most 2,500 to 1,000 per bucket. Counts, maximums and percentile sketches are preserved. The realtime API now returns latency scatter data in place of the old response distribution; update external consumers together with Keeper.
 
 `USAGE_RAW_RETENTION_DAYS=0` keeps archived request details indefinitely. Values of 90 or more enable expiry of archive rows by request time; the hot table retains 90 local calendar days. Aggregated history and backup retention are independent. Deleted details cannot be used for later recalculation. Invalid values below 90 fall back to permanent retention with a warning.

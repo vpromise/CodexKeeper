@@ -159,7 +159,14 @@ func (s *pricingService) DeletePricing(ctx context.Context, model string) error 
 }
 
 func (s *pricingService) effectiveModels(ctx context.Context) ([]string, error) {
-	localModels, err := repository.ListUsedModels(s.db)
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	queryDB := s.db
+	if queryDB != nil {
+		queryDB = queryDB.WithContext(ctx)
+	}
+	localModels, err := repository.ListUsedModels(queryDB)
 	if err != nil {
 		return nil, err
 	}

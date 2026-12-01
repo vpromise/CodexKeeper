@@ -36,6 +36,8 @@ func TestPricingSyncPreservesFineTuningWithUnicodePrefixes(t *testing.T) {
 			{"渠道/FT:" + base, tuned, 3},
 			{"İstanbul/fT:" + base, tuned, 3},
 			{"İstanbul/" + full, full, 3},
+			{"渠道: \t" + full, full, 3},
+			{"İstanbul/\u2003" + full, full, 3},
 			{"İstanbul/" + base, base, 0.5},
 			{"soft:custom/" + base, base, 0.5},
 		} {

@@ -6,17 +6,17 @@
 
 | 项目 | 已核实状态 |
 | --- | --- |
-| 本次检查时间 | 2026-11-22 05:08:50 +08:00 |
-| 发布目标 | `https://github.com/vpromise/CodexKeeper` 的 `main`，origin fetch/push 均为此地址 |
-| 本次隔离候选基线 | [`2ee330d77c51f5453e47e725e9cc48e55d411ca5`](https://github.com/vpromise/CodexKeeper/commit/2ee330d77c51f5453e47e725e9cc48e55d411ca5)，开始时远端／原 main 相同，工作区干净、无额外本地提交；此提交落实上轮四组选择性修复 |
-| 最新正式发布／实际集成边界 | [v2.1.1](https://github.com/Willxup/cpa-usage-keeper/releases/tag/v2.1.1)，tag commit `5c97bee91678e3cd9e75201a8025bfcaadf77681`，2026-11-15 23:08:45 +08:00；继续原生精简 v1，仅选择性适配，**不是 v2 升级** |
-| 本次完整新增范围 | [`7d288484f9a474b4ec48861f6bce204836f5dc11..e5e8f1a4c85208be29e8ef80f0c262dfbe362a8b`](https://github.com/Willxup/cpa-usage-keeper/compare/7d288484f9a474b4ec48861f6bce204836f5dc11...e5e8f1a4c85208be29e8ef80f0c262dfbe362a8b)：19 提交、4 主线 PR、41 最终差异文件；5 已发布、14 未发布 |
-| 稳定版重新复核 | v2.1.0 `41b34f12` 至 v2.1.1 共 27 提交，含上轮已审 22 个现已发布提交；至 main 共 41 提交、12 主线组，逐项复核并延续全部历史待决 |
-| 主分支已审查检查点 | `e5e8f1a4c85208be29e8ef80f0c262dfbe362a8b`，完整分类，不代表全部实现或完成未采纳项集成验证 |
-| 本次实际改动 | #709 原生空白健康格使用既有主题色；仅两处 CSS 声明及 README／台账 |
-| 待确认事项 | 10 项延续，无新增；#711 现已发布，但不会自动批准 SSE 或取消每会话上限，具体范围见文末 |
+| 本次检查时间 | 2026-12-01 23:42:59 +08:00 |
+| 发布目标 | https://github.com/vpromise/CodexKeeper 的 main，origin fetch/push 均为此地址 |
+| 本次隔离候选基线 | [`ea114f815e8fab7e62a250e80b8c9c5f302dfd4f`](https://github.com/vpromise/CodexKeeper/commit/ea114f815e8fab7e62a250e80b8c9c5f302dfd4f)，开始时本地／远端相同、clean、ahead/behind 0/0；此提交落实上轮 #709 |
+| 最新正式发布／实际集成边界 | [v2.2.0](https://github.com/Willxup/cpa-usage-keeper/releases/tag/v2.2.0)，tag commit `fdbce58d2701905ec6f79f56b305137f2c6c9b17`，2026-12-01 17:14:59 +08:00；仅选择性适配，**不是 v2 全量升级** |
+| 本次完整新增范围 | [`e5e8f1a4..fdbce58d`](https://github.com/Willxup/cpa-usage-keeper/compare/e5e8f1a4c85208be29e8ef80f0c262dfbe362a8b...fdbce58d2701905ec6f79f56b305137f2c6c9b17)：210 提交、15 主线 PR、461 最终差异文件；95 随 v2.1.2 发布、115 随 v2.2.0 发布 |
+| 稳定版复核 | v2.1.1 至 v2.1.2 共 109 提交，含上轮已审的 #718/#719 共 14 个；再至 v2.2.0 为 115 个；完整 224 提交／17 主线组均已分类 |
+| 主分支已审查检查点 | `fdbce58d2701905ec6f79f56b305137f2c6c9b17`，与正式版 tag 相同，无未发布增量；不等于全部集成 |
+| 本次实际改动 | #724 刷新／巡检原生子集，#737 候选查询与取消，#740 微调 ID 空白边界子集，#734 原生时间戳＋同批 Header 保留子集；不改 schema／布局／统计定义 |
+| 待确认事项 | 原 10 项延续，新增价格来源政策、0% 未启动周期政策、六维汇总迁移，共 13 项 |
 
-本轮核实官方 Releases 列表与主分支：v2.1.1 非 draft／prerelease，v2.1.0 后没有其他中间正式版。Git ref API 与独立 fetch 解析到同一 tag commit，不使用 `target_commitish`；v2.1.1 是当前 main 的祖先。独立 refs 为 `refs/upstream-sync/cpa/main`、`refs/upstream-sync/cpa/releases/v2.1.1`，不覆盖 fork tags、不改 origin。当前决定以 2026-11-22 小节为准。
+Releases 列表与 main、两个 tag Git ref API、独立 fetch 一致。v2.1.2 的 tag commit 为 `047ae17d6df33e643af054a47433ac7aec4179aa`（2026-11-25 18:15:44 +08:00），v2.2.0 为 `fdbce58d`；两者均直接指向 commit，不采用 target_commitish，中间无其他正式版。refs 为 `refs/upstream-sync/cpa/main` 及 `refs/upstream-sync/cpa/releases/v2.1.2`、`v2.2.0`，不覆盖 fork tags／origin。当前决定以 2026-12-01 小节为准。
 
 ## 有来源说明的历史基线
 
@@ -589,3 +589,91 @@ Releases 列表、latest、tag Git ref API 与 fetch 重新确认最新正式版
 10. **[#696](https://github.com/Willxup/cpa-usage-keeper/pull/696) 请求记录 SSE／阅读暂停。** 当前第一页每 10 秒轮询（`shouldAutoRefreshUsageTab` 仅 eventsPage===1），另可手动刷新；后页不自动刷新。建议采用前先批准独立原生兼容方案：保留 REST／导出／筛选、读时计价及 v0 采集；固定初始 snapshot／有界可重放 cursor，SQLite 提交后通知，按批读取当前 alias／Key 标签；15 秒 heartbeat，有界批次／回放／队列、写超时；浏览历史暂停连接，回顶部恢复，失效／撤销 session 与 app shutdown 关闭并释放。建议首版仍保留 #696 的全局 64／每会话 3 上限；#711 已随 v2.1.1 正式发布，但取消每会话上限尚未批准，且重试计数须先解决迟到回调竞态再评估。无 DB migration，不引入 CostReadGate／v2 存量费用。收益低延迟与阅读稳定；风险长连接／DB 负载、代理缓冲／超时、snapshot/live/history 竞态、重连／过期与暂停语义。需决定保留现有 10 秒轮询，还是批准上述确切原生 SSE 范围和容量策略；需 mock 并发／背压／断连重放／迟到事件／cursor／alias 与价格变化／过期撤销／子路径，以及虚拟列表／键盘／触摸窄屏和代理超时验收。可回退原 endpoint＋前端轮询，无历史重写；部署仍需单独请求。
 
 以上十项不因定时触发、未回复或 AccountPool 的另项授权而获批。#709 已落实；#712/#713 等技术依赖延期与范围外排除不混作人工待决。
+
+## 2026-12-01：审查 v2.1.2／v2.2.0，原生刷新与计价候选修复
+
+### 仓库、并发与完整范围
+
+原 main／origin/main／GitHub 同为 `ea114f81`，clean，无无关本地提交；最新版 skill／三份 references、README、README.zh 和当前台账均已重读，父目录和仓库未发现 AGENTS.md。补充的 CodexProxy 部署指令不授权此同步访问服务器。读取阶段被中断后重新核实状态，之前没有写源码、fetch 或持锁；本轮仅执行一次同步发布流程。开始时无 Keeper 活锁／worktree／后台同步，聊天列表只有本任务，另有独立 Proxy 同步。原子锁 run `keeper-20261201-01a1242c`，长期 owner PID 12961、开始 `2026-12-01 23:29:09 +08:00`；实施在 `sync/keeper-20261201`／`/Users/vpromisex/Files/Code/RPCodex/keeper-sync-20261201`。没有 stash/reset/clean 用户 checkout。
+
+新增范围 `e5e8f1a4..fdbce58d` **210 提交／15 主线 PR／461 最终差异文件**。95 个随 v2.1.2 发布，115 个随 v2.2.0 发布；加上上轮未发布、现进入 v2.1.2 的 #718/#719 共 14 个，覆盖 v2.1.1 至最新正式版的 **224 提交／17 主线组**。两个稳定 tag 直接指向 commit，与 API/fetch 相符；main 恰为 v2.2.0，无未发布增量。不按作者日期漏掉早建分支本次才合入的提交。
+
+全部 210 个 SHA／父链和逐组贡献已保存；分组去重相加为 210。审查 PR 理由、各组最终 diff、原生共享 caller、测试和后续修复，未发现 revert。18 个新增 merge 的 remerge-diff 中只有三处非空：`90f80a97` 的 19 文件解决详情／卡片／quota 展示拆分；`0927ac1a` 的两文件合入新 Pill 控件；`277498fa` 的 10 文件解决 Button／设置卡／Quota History／Key Viewer／样式模块冲突。按最终树检查，均归入对应界面／依赖组，不恢复中间已删除的 identity activity endpoint/index。完整解析保存在本轮 manifest 与 remerge diff；覆盖完成不表示 224 个提交全部集成或未采纳模块通过本地测试。
+
+### 已发布范围的逐组决定
+
+#718（`590b5504`，6）与 #719（`e5e8f1a4`，8）原“未发布”条件已解除。#718 的新套餐原始值在本地仍有可读 Codex fallback，保持旧 pro-lite/pro-5x 与 Claude Max 5x/20x 解释、未知值可见；不强制重新解释旧机器值、隐藏未知套餐、换 badge 颜色或删优先级取消按钮。新 Go/Business/Edu/ProMax 等可原样显示，不宣称具有上游全部规范化标签。#719 Meta/Muse 继续范围排除，不恢复 provider。它们的逐项来源／差异见 11-22 记录；不是已全部适配。
+
+| PR／不可变 merge SHA（新增贡献） | 当前行为、依赖与本次决定 |
+| --- | --- |
+| [#723](https://github.com/Willxup/cpa-usage-keeper/pull/723)／`82ad42b22cb483a370027559836a02912f9eb040`（32） | 排除可选详情／分模型用量新功能。today/7d/30d API 读 v2 持久费用与新日界，重排累计／近期／quota／model 区；本地读时计价、旧详情布局不覆盖。cache 阈值、富文本 tooltip／range switch 后续修复主要服务新组件；不恢复中途随后删除的 activity endpoint/index。 |
+| [#725](https://github.com/Willxup/cpa-usage-keeper/pull/725)／`a0186173c8a740488a81fff78d944a624f62e02f`（2） | 排除 Antigravity Ultra 5x/20x 标签；共享 badge registry 的新增映射无原生 caller。 |
+| [#724](https://github.com/Willxup/cpa-usage-keeper/pull/724)／`749298a58f6e923e870c6e1a2e72e10dbbdb01f7`（26） | **部分适配刷新可靠性。** 原生列表定时器不再 abort 正在等待的请求；认证文件与原生 AI Key 对称处理。巡检 hook 合并 generation／controller 归属、手动读取串行、poll 不抢占、完成只通知一次及离页晚响应保护，承接 `5c1aedbe`、`4bc4fd99` 和必要生命周期依赖。排除 card/list 新偏好、拆分布局／工具条／阈值／Muse/SIWC 和新 inspection modal 焦点结构；旧界面／刷新间隔不变。 |
+| [#727](https://github.com/Willxup/cpa-usage-keeper/pull/727)／`5cd9ae19d9eb9d1c2e7d3513580e7569da58a409`（24） | 排除共享新 Pill/ChartSurface／palette 和布局改版。溢出／配色修复围绕新控件／未批准速度图；不覆盖旧 responsive 布局或改变 #630/#638 的未批选择。 |
+| [#728](https://github.com/Willxup/cpa-usage-keeper/pull/728)／`047ae17d6df33e643af054a47433ac7aec4179aa`（11） | 排除新增 Token Share 缓存率／统计条及样式。Other 的 weighted raw totals 是新增缓存率消费者所需，本地 ribbon 仍仅已有 Token／cost，不存在新行平均值错误；既有总体 cache 统计保留。不为新 UI 添加无消费者 DTO 字段。 |
+| [#730](https://github.com/Willxup/cpa-usage-keeper/pull/730)／`aef690e52ca002ec345efd6055b7a2bf79cdedbc`（3） | **待确认 13。** 删除四个拆分维度、六维唯一键、逐桶合并并切表为破坏性迁移；包含 v2 legacy pricing M5/M6 冻结与成本重算依赖。当前十维聚合／历史水位保持，不运行迁移或用 raw 重建。 |
+| [#732](https://github.com/Willxup/cpa-usage-keeper/pull/732)／`bfd7d3aae205b3e7410e0319c259dbfe5f3bf0d0`（18） | 依赖延期：quota cycles/segments 持久 Token/cost、独立 checkpoint、90 天后台回填、cost_stale 与重算协调；当前无 cost_usd/cost_available 合同。需先确定 #595/#656，另行核定回填与 retention 语义；#627 的前端交互批准不会自动批准此后端方案。不承诺上游性能收益在本地成立。 |
+| [#734](https://github.com/Willxup/cpa-usage-keeper/pull/734)／`40ef5223bdc15f5e3788c9d35a46708a72b6830a`（19） | **部分适配原生时间及 Header 保留。** `62acb390afabfc3d62acef540ddefeab5df3ad80` 在主额度返回后、credits/profile 补查前记 ObservedAt；service 优先用此时间，旧 mock／provider 零值仍回退 now。`955d7983e1eb41063de7aadcb0fdc606d07a4061` 的同周期／时间限定同步适配，避免提前时间戳丢弃补查期间较新 Header 或上一周期尾部。0% 未启动窗口门禁另列待确认 12；不引入 provider registry 扩展／Antigravity/xAI／持久费用／新增 schema。`d7d4b1fe` 的 rejected-zero replacement 回放依赖未采用的 0% 门禁，不单独增加 SupersededHeaders 状态。 |
+| [#737](https://github.com/Willxup/cpa-usage-keeper/pull/737)／`80723a1facb0da2a6f45004097f0b1b989170ba4`（2） | **适用。** 计价候选的本地模型需至少一条成功记录；covering model index＋EXISTS，GORM 独立 Statement 支持 Read/Write/transaction。CPA 目录显式列出的模型仍保留，失败请求的实际历史／筛选选项不删除。effectiveModels 传播 ctx，SQLite 等连接取消生效；不改变价格计算定义或数据库。 |
+| [#738](https://github.com/Willxup/cpa-usage-keeper/pull/738)／`9c926f1e09d06ec092c6a1e1a6d598e3b2debc9d`（3） | 发布策略／工具验证延期。当前 Linux binary runner 已是 ubuntu-24.04，无 pinned 26.04 的同一 ISA 回归；Docker builder 默认 tags 对齐仍无 Docker CLI 实测。不整体复制 workflows 或改变策略，不冒充 Linux CPU/Docker 验证。 |
+| [#740](https://github.com/Willxup/cpa-usage-keeper/pull/740)／`a54b0b1cb0f53e0447b4433422e64fe6b375efef`（6） | **部分适配 ft: 身份保护**：前缀分隔符与 ft: 之间可有空白，保留完整微调 ID，现有 Unicode／普通模型边界不变。可信 provider allowlist／排序另列待确认 11；Gemini effort fallback 非原生无需求，其他家族／LiteLLM provider 扩展不整包恢复。 |
+| [#741](https://github.com/Willxup/cpa-usage-keeper/pull/741)／`8138f5470fdaf64a0838b41cefce8b9c83347229`（3） | 依赖待确认 10 的 SSE；当前首次／筛选／翻页已通过普通 HTTP，不存在等待 SSE snapshot 卡 Loading。若批准 SSE，推荐这次 HTTP-first handoff/8s watchdog/退避方案，同时保持动态计价、旧 REST 与原生范围；不引入 CostReadGate。 |
+| [#742](https://github.com/Willxup/cpa-usage-keeper/pull/742)／`1f4c395446eec231d357e9992512f58497f61324`（35） | 明确范围外排除：排行榜、GitHub OAuth 注册／上报、UTC snapshots、server identity 与后台同步、Key Viewer／嵌入页面。不恢复已移除功能或新增外部请求；附带纯 hover mixin 不单独引入。 |
+| [#743](https://github.com/Willxup/cpa-usage-keeper/pull/743)／`dbfa594d2838508e4a3bff94edd594566b4aeb34`（24） | 排除整套控件／style tokens／PageShell／模块拆分和外观改变。新的 FormField／ConfirmModal／ariaLabelledBy popup caller 本地未采用，既有 Select caller 用显式 ariaLabel；不把新架构 guard 当本地修复。label/Select 整体迁移需既有 caller 复现与保持布局的拆分方案后重评，不以无证据重构替换当前页面。 |
+| [#744](https://github.com/Willxup/cpa-usage-keeper/pull/744)／`fdbce58d2701905ec6f79f56b305137f2c6c9b17`（2） | 随 #742 排除；OAuth return_to／seat-limit 与注册轮询只属于已删除 ranking，无原生管理员会话修复。 |
+
+### 兼容与数据边界
+
+只读 CodexProxy 的已提交 `codex/self-service-oauth`、HEAD `6db2d0649f79cf391d9e6431c54d90d8df7ec526`，观察时 clean；producer/RESP/management routes/key PATCH/auth-files serializer blobs 与 11-22 完全相同，依次为 `d91c8a2820cdea5a5212b1bb431d7effe25a8a18`、`685eec88ff9ec6b246faf8764b43ae983c327cef`、`569feaf6f3b253980bfb536a6e1d0f9ea4cb7eff`、`eefa18fb0195206c75d1fab30448d10c64403360`、`258893cdb9828d41975c22e400ad93803072c00e`。仍是 v0 管理与 AUTH/SUBSCRIBE usage/LPOP usage、request_id／response_headers／flat tokens＋token_breakdown；key PATCH 无 priority，SIWC 与执行／tier／stream 等新元数据无来源。本轮没有 fetch／修改／推送 Proxy，也未读取配置或连接服务器、真实管理接口／队列。
+
+#623/#644/#620/#669/#712/#713 仍有生产者前提；#671 未知 executor 仍缺实际原生合同；#673 依赖费用、日界和 quota UI，#675/#680 仍待候选语义。#605/#657/#660/#664 加 #738 容器／workflow 部分仍无本地 Docker 验证。保持旧库 migration、request/token 聚合、费用估算、retention、quota 百分比与重置券显式确认。新增时间字段只在内存 ProviderOutput 使用，不添加 API 字段／schema、不修改历史数据。
+
+### 回归、完整检查与输入身份
+
+- #737 新 SQLite 回归在修复前返回 nonexistent/spaced-nonexistent；修后只包含成功模型，保留 CPA 目录里的本地失败模型，离线回退仅本地成功模型。已核验 query plan 的 model covering/probe index、chained handles、事务回滚。服务测试复现取消连接池等待不生效，修后通过。
+- #740 两种元数据源各两个“分隔符＋空白＋完整 ft:”案例，修前 unmatched、修后匹配微调价；旧 Unicode 不 panic／不截错和普通模型边界继续通过。
+- #724 两类列表 timer 修前均 abort 操作请求、修后等待原响应且下个空闲周期恢复。巡检合成 hook 23 场景＋列表 2 场景通过。初次整组 red 的 16 失败含未清理旧 pending 引起的级联，另以单独 manual-completion 案例取得独立 red；不把级联数量当 16 个独立 bug。保留新代次／取消／串行等待／失败恢复／只通知一次断言。
+- #734 synthetic clock 下 mock 补查延迟 5 秒，修前 ObservedAt 为零，修后记录主响应时刻。真实临时 SQLite 验证 service/history 使用原观察时间推算 countdown；同批队列回归修前丢弃较新／旧周期 Header，修后保留，只替换同周期较旧 Header。最初 service fixture 直接 JSON unmarshal 未设置本地 presence flags，导致无 cycle；修正为契约要求的显式 flags 后通过，未放宽时间／行数断言。
+
+环境 darwin/arm64，Go 1.27.3／Node 26.13.0／npm 11.20.0／Apple clang 21.0.0，Go 显式 CGO_ENABLED=1。所有输入为 synthetic fixtures、临时 SQLite／mock 管理端点／fake clock；不使用生产环境文件、DB、队列、凭据写入或 reset grants。
+
+| 实际检查 | 最终结果 |
+| --- | --- |
+| npm ci（原 lock） | exit 0，239 包；audit 20 项（10 moderate/7 high/3 critical），未升级、未自动修复或声称已完成安全研判。 |
+| Node workaround＋全量 Vitest JSON | exit 0，159 文件／1297 pass，0 fail／skip；NODE_OPTIONS=--no-experimental-webstorage 与 README 一致。 |
+| npm lint／typecheck／真实 build | 均 exit 0；恢复 tracked .gitkeep 后才做最终 Go embedding。既有大 chunk 提示保留，无新样式／布局改动。 |
+| CGO=1 TZ=Asia/Shanghai go test -count=1 -json ./cmd/... ./internal/... | exit 0，30 有测试包／2477 pass、1 skip；skip 为 internal/logging/test.TestDedicatedErrorMaintenanceClosesStaleDailyFile，macOS 无 /proc/self/fd。新增 quota 纯队列回归使该 parent package 本轮也有测试；没有伪称 cached 为新执行。 |
+| 受影响 recursive groups 定向 race | exit 0，8 有匹配测试的包／474 pass，0 fail／skip。命令：go test -race -count=1 -json ./internal/repository/... ./internal/service/... ./internal/quota/... -run 'Pricing\|ModelOptions\|ListUsedModels\|PrimaryQuotaObservation\|PrimaryObservationBeforeSupplement\|TrustedQuotaObservation\|Quota\|Codex\|Claude\|History'。 |
+| 较广三组全量 race（额外检查，非通过） | exit 1，仅 TestDecodeRedisUsageMessageReusesExplicitGenerateAllocation 的 AllocsPerRun 断言失败：6 vs 5。未改基线 ea114f81 的独立 clean worktree 中 -race -count=10 同名用例复现失败；没有改／删除／跳过该测试。普通全量包含它并通过；定向 race 按改动合同选择，不称全项目 race 通过。 |
+| CGO=1 go build ./cmd/server＋--version | exit 0，dev；真实本轮前端 embed，build info 为 CGO=1，binary SHA256 `8c1fb50ffac568f6fb137510b430c389c5765ef829f65fda9e2142c7977badf2`。 |
+
+最终 source/tests/lock/build/public inputs **1095** 文件，含四个新回归文件；source digest `7478a1cfad97e3f106abacefc817f1720266ce887eee4472b0f01f4dfdb58c23`。5 个真实 embed 文件 digest `139d1eef0796cd3be1140bf2d88a81e661a2441ca741cf654fd18a7de667ad4b`。规则与 11-22 的 path 排序紧凑 JSON 相同，排除文档／runtime／缓存；暂存前逐文件核对。早期主响应时间方案之后增加了同批 Header 依赖，故重新执行最终 Go 全量／受影响 race／构建，不沿用中间候选结果。前端输入未再改变，保留该输入上的完整通过证据。
+
+证据目录仍为聊天 work：keeper-review-api/manifest-20261201.json、15 PR 最终 diff、18 merge-resolution diff、red/green logs、final-go/final-affected-race JSONL、未通过的广泛 race 与 baseline 复现、keeper-validation-manifest/summary-20261201.json。未覆盖浏览器视觉（没有布局／CSS 改动，hook 用真实 React＋mock 测试）、Linux/Windows runtime、Docker、生产端到端／真实账号；未采纳的 migration／pricing policy／rankings 不称已集成测试。全量 race 的上述限制如实保留。
+
+### 发布与部署边界
+
+只提交经过验证的四组部分适配、必要回归、README 和本台账。origin 确认为 fork HTTPS、main push 当前仅 CI，binary/container 只由 tag、dev 只由 manual 触发；不改 workflows、策略、tag、Release、镜像或服务器。推送后 exact SHA/remote readback/Actions/check-runs/status 留在 run-result，不制造文档自引用提交链。原 checkout 仅再次确认 clean/HEAD 未变后 fast-forward；成功后清理自有 candidate/baseline worktrees、临时二进制和锁，失败保留唯一候选。历史部署记录保留，但本轮没有 SSH／部署，也未修改 AccountPool／CodexProxy。
+
+### 全部待确认事项（13 项）
+
+历史十项仍没有新的 Keeper 人工批准；AccountPool 的部署、显示邮箱／套餐／渠道和独立查看密码授权不改变 Keeper 的统计／界面／认证范围。skill `/Users/vpromisex/.codex/skills/codexkeeper-upstream-sync/SKILL.md` 明确要求 **“Do not interpret silence, a previous explanation, or an item's presence in the ledger as approval.”** 对费用／统计／管理员认证、迁移与新增 SSE 架构适用其 **“Before changing provider/login scope, the collection protocol, billing/statistical definitions, destructive migration or retention policy, automatic quota-reset-grant use, or substantial architecture/dependencies, discuss a concrete plan unless that plan is already authorized.”**；对界面方案适用 fork-contracts 的 **“Preserve the existing layout, theme and responsive behavior unless the change itself is approved.”**。以下变化待确认，独立修复照常发布；技术延期和明确范围排除不混入此列表。
+
+1. **[#630](https://github.com/Willxup/cpa-usage-keeper/pull/630) 用量分布布局。** 当前 300/250 px、日期行／图例、汇总只看详情。建议保留；可选完整方案是 240/200 px、去两行、汇总切曲线及相应 tooltip。收益紧凑，风险日期可见性和点击语义。需决定保留或采用整组；无迁移，三语言／键盘／触摸／明暗窄屏回归，回退组件并重建。
+2. **[#595](https://github.com/Willxup/cpa-usage-keeper/pull/595)／[#621](https://github.com/Willxup/cpa-usage-keeper/pull/621)／[#642](https://github.com/Willxup/cpa-usage-keeper/pull/642)／[#649](https://github.com/Willxup/cpa-usage-keeper/pull/649) 费用历史。** 当前读时估价，改价影响历史估算。建议保持；可选原生方案是验证备份指纹、旧价快照、可恢复费用回填、缺明细费用保留未知，绝不减少旧请求／Token 聚合，只有显式操作才重算。收益历史费用稳定／灵活规则；风险定义、时间与磁盘、迁移恢复。需决定是否采用该不减历史总量方案；验证备份失败／中断恢复／历史总量与费用一致性，回退用验证备份，不能让旧二进制直接开迁移库。
+3. **[#627](https://github.com/Willxup/cpa-usage-keeper/pull/627) 配额历史交互。** 当前既有周期呈现。建议保持；可选摘要常显、明细默认折叠、选择周期切图、返回图表滚动。收益易浏览长历史，风险操作与默认内容改变。需决定整组是否采用；无 DB，周期／删除／焦点／触摸／reduced-motion／窄屏回归，回退前端。
+4. **[#629](https://github.com/Willxup/cpa-usage-keeper/pull/629)／[#635](https://github.com/Willxup/cpa-usage-keeper/pull/635) 模型速度。** 当前无新增比较图。建议暂不扩展；可选原生每请求 output/latency 与 output/(latency-TTFT) 的 sum/count 均值、可恢复回填及经确认位置的图表，保留旧 totals。收益诊断性能，风险均值口径／缺样本／schema 与布局。需决定是否接受指标、均值及图表；旧 schema／回填重试／无效 TTFT／缓存与 UI 回归，库回退用备份。
+5. **[#638](https://github.com/Willxup/cpa-usage-keeper/pull/638) 图表刷新。** 当前动画和 tooltip 手势不变。可批准有限方案：只保留成功数据并修刷新动画，不改现有关闭／触摸／键盘行为、不新增图表。收益少闪烁，风险过期数据和 query scope 竞态。需确认此有限范围；自动／手动、成功／失败、切查询／焦点及明暗窄屏测试，无 DB，可回退前端。
+6. **[#655](https://github.com/Willxup/cpa-usage-keeper/pull/655) OIDC。** 当前管理员密码与会话。建议保持；可选默认关闭、启用必填可信 issuer/client 和精确 subject 白名单、保留密码备用，不恢复 Key 用户登录。收益集中认证，风险管理员信任、依赖及残留 session。需决定加入与否及 IdP/主体；mock IdP 拒绝／重放／CSRF／撤销／子路径／限流回归，降级先撤销 OIDC session，schema 回退评估备份。
+7. **[#656](https://github.com/Willxup/cpa-usage-keeper/pull/656) 时间读取／日均分母。** 当前固定 1440 分钟，DST/异常午夜读取及缓存边界问题仍在。建议批准后独立适配只读原桶解释、事件／缓存日界和标签，并明确采用实际 1380/1500 等日长分母；不重算历史、不改存储、不带入 v2 费用。收益 DST 正确，风险日读数改变／旧桶兼容。需决定是否接受该范围和实际日长；UTC／上海／纽约／柏林／Santiago／Lord Howe、亚秒／归档／rollup-only／缓存测试，无写库迁移，可回退 reader。#673 不自动获批。
+8. **[#658](https://github.com/Willxup/cpa-usage-keeper/pull/658) Credentials 命名／路由。** 当前 /auth-files、旧 API 字段和偏好。建议拒绝破坏性改名；可选英文新称谓并兼容旧 URL／字段／偏好，中文不变。收益称谓准确，风险消费者兼容和重构。需选择保留或兼容方案；新旧 URL/API shape、偏好、quota/reset/stats/request-log 与三语言回归，不删历史，可退显示层。
+9. **[#675](https://github.com/Willxup/cpa-usage-keeper/pull/675) 按页面／时间筛 API Key 候选。** 当前全量 active roster。建议保持；可选现有四页下拉仅列窗口已用 key，保留不在候选的已选 key 与无范围 roster，自动／切范围只失效缓存、下次打开加载，手动立即更新。收益列表相关，风险未用 Key 隐藏／边界／缓存过期。需决定是否改候选语义；无迁移，四页、冷热缓存、已选缺失、手动自动、时区/DST、键盘窄屏回归，可退原 hook/API；不增加第三方 discovery 或 Key 登录。
+10. **[#696](https://github.com/Willxup/cpa-usage-keeper/pull/696) 请求记录 SSE／阅读暂停。** 当前第一页每 10 秒轮询（`shouldAutoRefreshUsageTab` 仅 eventsPage===1），另可手动刷新；后页不自动刷新。建议采用前先批准独立原生兼容方案：保留 REST／导出／筛选、读时计价及 v0 采集；按 #741 先用 HTTP 返回初始列表／总数／有界 cursor，再接独立 SSE 增强；SQLite 提交后通知，按批读取当前 alias／Key 标签；15 秒 heartbeat、有界批次／回放／队列、写超时，8 秒握手检测及有上限退避，保证代理缓冲时初始列表仍可用；浏览历史暂停连接，回顶部恢复，失效／撤销 session 与 app shutdown 关闭并释放。建议首版仍保留 #696 的全局 64／每会话 3 上限；#711 已随 v2.1.1 正式发布，但取消每会话上限尚未批准，且重试计数须先解决迟到回调竞态再评估。无 DB migration，不引入 CostReadGate／v2 存量费用。收益低延迟与阅读稳定；风险长连接／DB 负载、代理缓冲／超时、snapshot/live/history 竞态、重连／过期与暂停语义。需决定保留现有 10 秒轮询，还是批准上述确切原生 SSE 范围和容量策略；需 mock 并发／背压／断连重放／迟到事件／cursor／alias 与价格变化／过期撤销／子路径，以及虚拟列表／键盘／触摸窄屏和代理超时验收。可回退原 endpoint＋前端轮询，无历史重写；部署仍需单独请求。
+
+11. **[#740](https://github.com/Willxup/cpa-usage-keeper/pull/740) 价格导入来源政策。** 当前元数据匹配保留未知供应商候选作为兜底，既有原生优先级仍在；本轮只修 ft: 身份，不改变来源集合。建议如需收紧，独立批准“仅可信原厂／官方云，OpenRouter/Vercel 作为最后兜底；未知转售商、订阅套餐和本地零价运行时不参与自动匹配”，只影响预览候选，现有手工价格／历史行不重写，仍需用户显式应用价格。收益减少错误参考价格，风险原先能匹配的自定义模型变为 unmatched、候选排序变化。需决定是否采用该来源政策及允许的云／聚合源；验证两个 catalog、OpenAI/Anthropic、官方变体／微调／Unicode／零价／missing、人工配置不变。无迁移，可回退匹配实现；已显式应用的价格需要另行恢复配置，不能自动反写。
+
+12. **[#734](https://github.com/Willxup/cpa-usage-keeper/pull/734) 未启动 0% 周期记录政策。** 当前主动刷新观察到零已用和滚动 reset 时仍可能建立／移动周期；此次只修时间与 Header 归属，保留该记录语义。建议在独立批次只对未来 manual/scheduled/inspection 的原始确切 0% 观察不创建无实际启动证据的新周期，不移动已有 absolute 锚点；保留真实 UsageHeader baseline、relative→absolute 升级、跨窗口长度和同批 Header 启动证明，并在可信替代被拒绝时回放原 Header。收益减少空周期／边界漂移；风险真实零用量观察不再形成可见周期、原始零与四舍五入零的区别。需决定是否接受此仅向前的新记录规则；不删除／重算历史，不触碰 grant。须做两家原生 provider、各刷新来源、同批／跨批、补查延迟、拒绝后回放、重启／删除／时区与 race 回归。无 schema migration，可回退代码，但已省略的观察不能事后凭空重建。
+
+13. **[#730](https://github.com/Willxup/cpa-usage-keeper/pull/730) 六维 Overview 汇总迁移。** 当前仍十维唯一键，保留 model_alias/response_service_tier/endpoint/executor_type 拆分。建议先保持；若批准，只做原生兼容独立方案：成功且可恢复的备份后按有界 bucket 合并至六维，核对全部历史请求／Token／错误、动态计价读取和消费 API 结果，再原子切换表／索引；不重放 raw、不清空汇总、不重置聚合水位，不顺带批准 v2 存量费用升级。收益可能减少 SQLite 行数／索引开销；风险破坏性切表、磁盘／耗时和失去维度后的消费者兼容。需决定保持还是批准此兼容迁移范围；须以含归档／已删明细的旧库 fixtures、备份失败／中断恢复／事务／逐桶 totals／查询 parity 及性能证明验证。回退必须恢复已验证备份，不能让旧 binary 直接打开新结构库。
+
+上述 13 项没有因定时执行、此前解释或未回复获批；永久范围排除与等待生产者／工具的技术延期不混入人工待决。

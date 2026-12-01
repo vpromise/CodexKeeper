@@ -2,6 +2,7 @@ package quota
 
 import (
 	"context"
+	"time"
 
 	"cpa-usage-keeper/internal/cpa/dto/apicall"
 	"cpa-usage-keeper/internal/entities"
@@ -23,6 +24,8 @@ type ProviderInput struct {
 type ProviderOutput struct {
 	Provider string
 	Result   any
+	// ObservedAt is when the primary usage response was parsed, before optional metadata requests.
+	ObservedAt time.Time
 }
 
 type ProviderResetOutput struct {

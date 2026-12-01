@@ -359,7 +359,11 @@ func (s *Service) check(ctx context.Context, request CheckRequest, beforeSubscri
 	}
 	// 主动查询只从真实 provider 的账号主窗口提取可信观察；其它窗口不参与历史。
 	if provider := normalizeIdentityType(identity.Type); provider == "codex" || provider == "claude" {
-		observations := BuildMainQuotaObservations(authIndex, providerOutput, time.Now())
+		observedAt := providerOutput.ObservedAt
+		if observedAt.IsZero() {
+			observedAt = time.Now()
+		}
+		observations := BuildMainQuotaObservations(authIndex, providerOutput, observedAt)
 		if len(observations) > 0 && observations[0].Provider != provider {
 			observations = nil
 		}

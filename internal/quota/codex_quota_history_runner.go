@@ -126,15 +126,16 @@ func (s *Service) takeQueuedCodexQuotaHistoryInputs(includeHeader bool, includeT
 // splitPreferredCodexQuotaHistoryCandidates 只丢弃被同账号、同角色可信事实替代的 Header 候选。
 func splitPreferredCodexQuotaHistoryCandidates(candidates []codexQuotaHistoryCandidate) ([]codexQuotaHistoryCandidate, []codexQuotaHistoryCandidate) {
 	trusted := make([]codexQuotaHistoryCandidate, 0, len(candidates))
-	trustedKeys := make(map[codexQuotaHistoryStateKey]struct{})
+	trustedByKey := make(map[codexQuotaHistoryStateKey][]int)
 	for _, candidate := range candidates {
 		if !codexQuotaHistorySourceIsAuthoritative(candidate.Source) {
 			continue
 		}
+		trustedIndex := len(trusted)
 		trusted = append(trusted, candidate)
 		key := codexQuotaHistoryCandidateStateKey(candidate)
 		if key.AuthIndex != "" && key.QuotaKey != "" {
-			trustedKeys[key] = struct{}{}
+			trustedByKey[key] = append(trustedByKey[key], trustedIndex)
 		}
 	}
 	if len(trusted) == 0 {
@@ -146,8 +147,19 @@ func splitPreferredCodexQuotaHistoryCandidates(candidates []codexQuotaHistoryCan
 		if codexQuotaHistorySourceIsAuthoritative(candidate.Source) {
 			continue
 		}
-		// 可信查询只覆盖它实际返回的账号角色；其它账号或同账号另一角色仍保留本轮 Header。
-		if _, superseded := trustedKeys[codexQuotaHistoryCandidateStateKey(candidate)]; superseded {
+		// 只替换同周期且不晚于主动观察的 Header，保留补查期间新到的数据及上一周期尾部。
+		superseded := false
+		for _, trustedIndex := range trustedByKey[codexQuotaHistoryCandidateStateKey(candidate)] {
+			observation := trusted[trustedIndex].Observation
+			sameCycle := observation.WindowSeconds > 0 && observation.WindowSeconds == candidate.Observation.WindowSeconds &&
+				!observation.ResetAt.IsZero() && !candidate.Observation.ResetAt.IsZero() &&
+				codexQuotaHistoryTimeDistance(observation.ResetAt, candidate.Observation.ResetAt) <= codexQuotaHistoryResetTolerance
+			if sameCycle && !observation.LastObservedAt.Before(candidate.Observation.LastObservedAt) {
+				superseded = true
+				break
+			}
+		}
+		if superseded {
 			continue
 		}
 		remainingHeaders = append(remainingHeaders, candidate)

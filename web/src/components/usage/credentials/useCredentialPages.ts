@@ -290,7 +290,8 @@ export function useCredentialPages({ enabledAuthFiles, enabledAiProviders, onAut
     }
     void refreshAuthFiles()
     const intervalID = window.setInterval(() => {
-      void refreshAuthFiles()
+      // 定时刷新不抢占操作正在等待的请求；下一周期再尝试。
+      if (!authFilesRequestControllerRef.current) void refreshAuthFiles()
     }, CREDENTIAL_PAGES_REFRESH_INTERVAL_MS)
     return () => {
       window.clearInterval(intervalID)
@@ -308,7 +309,7 @@ export function useCredentialPages({ enabledAuthFiles, enabledAiProviders, onAut
     }
     void refreshAiProviders()
     const intervalID = window.setInterval(() => {
-      void refreshAiProviders()
+      if (!aiProvidersRequestControllerRef.current) void refreshAiProviders()
     }, CREDENTIAL_PAGES_REFRESH_INTERVAL_MS)
     return () => {
       window.clearInterval(intervalID)

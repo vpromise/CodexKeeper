@@ -328,8 +328,11 @@ func stripPricingModelPrefix(model string) string {
 	// ft: 是计费身份而非 CPA 前缀；包括完整微调 ID，避免再截成普通模型或组织后缀。
 	// 只在原字符串上查找标记，避免 Unicode 小写化改变 UTF-8 长度后错用字节偏移。
 	for index := 0; index+len("ft:") <= len(trimmed); index++ {
-		if (index == 0 || trimmed[index-1] == '/' || trimmed[index-1] == ':') &&
-			strings.EqualFold(trimmed[index:index+len("ft:")], "ft:") {
+		if !strings.EqualFold(trimmed[index:index+len("ft:")], "ft:") {
+			continue
+		}
+		prefix := strings.TrimRightFunc(trimmed[:index], unicode.IsSpace)
+		if prefix == "" || strings.HasSuffix(prefix, "/") || strings.HasSuffix(prefix, ":") {
 			return trimmed[index:]
 		}
 	}
