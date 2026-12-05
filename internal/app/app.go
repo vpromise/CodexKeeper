@@ -319,11 +319,12 @@ func NewWithConfig(cfg config.Config) (*App, error) {
 			authHandler,
 			cfg.AppBasePath,
 			api.OptionalProviders{
-				UsageIdentity: usageIdentityService,
-				ErrorEvents:   errorEventService,
-				Quota:         quotaService,
-				CPAAPIKeys:    cpaAPIKeyService,
-				AuthFiles:     authFilesManagementService,
+				UsageIdentity:       usageIdentityService,
+				ErrorEvents:         errorEventService,
+				Quota:               quotaService,
+				CPAAPIKeys:          cpaAPIKeyService,
+				HideAPIKeyPlaintext: cfg.HideAPIKeyPlaintext,
+				AuthFiles:           authFilesManagementService,
 				// 认证文件与 AI 供应商共用一个 service，路由层按类型分发。
 				CredentialStatus:   credentialStatusService,
 				RequestLogs:        requestLogService,

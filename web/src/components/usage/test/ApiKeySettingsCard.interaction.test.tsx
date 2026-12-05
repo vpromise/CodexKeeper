@@ -67,6 +67,17 @@ describe('ApiKeySettingsCard copy action', () => {
     vi.restoreAllMocks()
   })
 
+  it('hides plaintext and copy controls while preserving alias edits when configured', async () => {
+    const save = vi.fn()
+    await act(async () => root.render(<ApiKeySettingsCard apiKeys={[apiKey]} hideApiKeyPlaintext onSaveAlias={save} />))
+    expect(container.innerHTML).not.toContain(apiKey.apiKey)
+    expect(container.textContent).toContain(apiKey.displayKey)
+    expect(container.querySelector('[aria-label="Show full API keys"]')).toBeNull()
+    expect(container.querySelector('[aria-label="Copy"]')).toBeNull()
+    await act(async () => Array.from(container.querySelectorAll('button')).find((button) => button.textContent === 'Save')!.click())
+    expect(save).toHaveBeenCalledExactlyOnceWith(apiKey.id, 'Primary')
+  })
+
   const renderCard = async (onNotice: ReturnType<typeof vi.fn>) => {
     await act(async () => {
       root.render(

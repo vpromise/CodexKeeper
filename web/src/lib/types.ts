@@ -839,7 +839,7 @@ export interface CpaApiKeyDisplayItem {
 }
 
 export interface CpaApiKeySettingsItem extends CpaApiKeyDisplayItem {
-  apiKey: string
+  apiKey?: string
 }
 
 export interface CpaApiKeyOption {
@@ -853,6 +853,7 @@ export interface CpaApiKeysResponse {
 
 export interface CpaApiKeySettingsResponse {
   items: CpaApiKeySettingsItem[]
+  hideApiKeyPlaintext?: boolean
 }
 
 export interface CpaApiKeyOptionsResponse {

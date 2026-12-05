@@ -217,3 +217,44 @@ func TestUpdateCPAAPIKeyAliasRejectsInvalidInputAndDeletedRows(t *testing.T) {
 		}
 	}
 }
+
+func TestCPAAPIKeySettingsHidesPlaintextWithoutChangingStorage(t *testing.T) {
+	db := openAPITestDatabase(t)
+	if err := repository.SyncCPAAPIKeys(db, []string{"sk-private-test-123456"}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	provider := service.NewCPAAPIKeyService(db)
+	router := keeperapi.NewRouter(nil, nil, nil, nil, keeperapi.AuthConfig{}, nil, "", keeperapi.OptionalProviders{CPAAPIKeys: provider, HideAPIKeyPlaintext: true})
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/usage/api-keys/settings", nil))
+	if response.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", response.Code, response.Body.String())
+	}
+	if !strings.Contains(response.Header().Get("Cache-Control"), "no-store") {
+		t.Fatal("settings may be cached")
+	}
+	var parsed struct {
+		Hide  bool             `json:"hideApiKeyPlaintext"`
+		Items []map[string]any `json:"items"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &parsed); err != nil {
+		t.Fatal(err)
+	}
+	if !parsed.Hide || len(parsed.Items) != 1 {
+		t.Fatalf("unexpected response %s", response.Body.String())
+	}
+	if _, present := parsed.Items[0]["apiKey"]; present || strings.Contains(response.Body.String(), "sk-private-test-123456") {
+		t.Fatal("plaintext field leaked")
+	}
+	if parsed.Items[0]["displayKey"] != "sk-*********123456" {
+		t.Fatalf("unexpected mask: %v", parsed.Items[0]["displayKey"])
+	}
+	rows, err := provider.ListCPAAPIKeys(httptest.NewRequest(http.MethodGet, "/", nil).Context())
+	if err != nil || len(rows) != 1 || rows[0].APIKey != "sk-private-test-123456" {
+		t.Fatalf("storage changed: %+v %v", rows, err)
+	}
+	patch := serveCredentialMutation(router, http.MethodPatch, "/api/v1/usage/api-keys/1", `{"keyAlias":"Private alias"}`)
+	if patch.Code != http.StatusOK || !strings.Contains(patch.Body.String(), "Private alias") || strings.Contains(patch.Body.String(), "sk-private-test-123456") {
+		t.Fatalf("alias response: %s", patch.Body.String())
+	}
+}

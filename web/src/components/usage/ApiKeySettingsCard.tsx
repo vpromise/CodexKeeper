@@ -42,7 +42,7 @@ export function getApiKeySettingsVisibleKey(item: CpaApiKeySettingsItem, showFul
   return showFullApiKeys && item.apiKey ? item.apiKey : item.displayKey;
 }
 
-export async function copyApiKeyToClipboard(apiKey: string, context: CopyContext = {}) {
+export async function copyApiKeyToClipboard(apiKey: string | undefined, context: CopyContext = {}) {
   if (!apiKey) {
     return;
   }
@@ -89,13 +89,14 @@ export async function copyApiKeyToClipboard(apiKey: string, context: CopyContext
 
 export interface ApiKeySettingsCardProps {
   apiKeys: CpaApiKeySettingsItem[];
+  hideApiKeyPlaintext?: boolean;
   loading?: boolean;
   savingId?: string | null;
   onSaveAlias: (id: string, keyAlias: string) => void | Promise<void>;
   onNotice?: (kind: 'success' | 'info' | 'error', message: string) => void;
 }
 
-export function ApiKeySettingsCard({ apiKeys, loading = false, savingId = null, onSaveAlias, onNotice }: ApiKeySettingsCardProps) {
+export function ApiKeySettingsCard({ apiKeys, hideApiKeyPlaintext = false, loading = false, savingId = null, onSaveAlias, onNotice }: ApiKeySettingsCardProps) {
   const { t } = useTranslation();
   const [showFullApiKeys, setShowFullApiKeys] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -119,6 +120,7 @@ export function ApiKeySettingsCard({ apiKeys, loading = false, savingId = null, 
   }, []);
 
   const handleCopyApiKey = useCallback(async (item: CpaApiKeySettingsItem) => {
+    if (hideApiKeyPlaintext || !item.apiKey) return;
     try {
       await copyApiKeyToClipboard(item.apiKey);
       setCopiedId(item.id);
@@ -131,7 +133,7 @@ export function ApiKeySettingsCard({ apiKeys, loading = false, savingId = null, 
       setCopiedId(null);
       onNotice?.('error', t('usage_stats.api_key_settings_copy_failed'));
     }
-  }, [onNotice, t]);
+  }, [hideApiKeyPlaintext, onNotice, t]);
   const toggleLabel = showFullApiKeys
     ? t('usage_stats.api_key_settings_hide_full')
     : t('usage_stats.api_key_settings_show_full');
@@ -140,7 +142,7 @@ export function ApiKeySettingsCard({ apiKeys, loading = false, savingId = null, 
     <Card
       title={t('usage_stats.api_key_settings_title')}
       subtitle={t('usage_stats.api_key_settings_subtitle')}
-      titleMeta={
+      titleMeta={hideApiKeyPlaintext ? undefined :
         <Button
           type="button"
           variant="ghost"
@@ -166,7 +168,7 @@ export function ApiKeySettingsCard({ apiKeys, loading = false, savingId = null, 
             {apiKeys.map((item) => {
               const draftAlias = draftAliases[item.id] ?? '';
               const disabled = savingId === item.id;
-              const apiKey = getApiKeySettingsVisibleKey(item, showFullApiKeys);
+              const apiKey = getApiKeySettingsVisibleKey(item, showFullApiKeys && !hideApiKeyPlaintext);
               const copyLabel = copiedId === item.id ? t('usage_stats.api_key_settings_copied') : t('usage_stats.api_key_settings_copy');
               return (
                 <div key={item.id} className={styles.apiKeySettingsItem}>
@@ -174,7 +176,7 @@ export function ApiKeySettingsCard({ apiKeys, loading = false, savingId = null, 
                     <span className={styles.apiKeyFieldLabel}>{t('usage_stats.api_key_settings_display_key')}</span>
                     <div className={styles.apiKeySettingsNameRow}>
                       <span className={styles.apiKeySettingsName} title={apiKey}>{apiKey}</span>
-                      <button
+                      {!hideApiKeyPlaintext && item.apiKey && <button
                         type="button"
                         className={`${styles.apiKeySettingsCopyIconButton} ${copiedId === item.id ? styles.apiKeySettingsCopyIconButtonCopied : ''}`.trim()}
                         onClick={() => void handleCopyApiKey(item)}
@@ -183,7 +185,7 @@ export function ApiKeySettingsCard({ apiKeys, loading = false, savingId = null, 
                         title={copyLabel}
                       >
                         {copiedId === item.id ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                      </button>
+                      </button>}
                     </div>
                   </div>
                   <div className={styles.apiKeySettingsForm}>

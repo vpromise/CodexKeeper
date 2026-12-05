@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type Ref } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/Button'
@@ -450,6 +450,52 @@ export function AuthFileCredentialsSection({ rows, timeZone, total, page, totalP
 }
 
 
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ')
+
+const isSameRadioGroup = (first: HTMLElement | null, second: HTMLElement): boolean => (
+  first instanceof HTMLInputElement
+  && second instanceof HTMLInputElement
+  && first.type === 'radio'
+  && second.type === 'radio'
+  && Boolean(first.name)
+  && first.name === second.name
+)
+
+// 同名 radio 组在键盘 Tab 顺序中仅占据一个焦点停靠点（已选中的项，若均未选中则取首项）。
+const getTabbableElements = (container: HTMLElement): HTMLElement[] => {
+  const candidates = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (element) => !element.closest('[inert]') && element.getAttribute('aria-hidden') !== 'true',
+  )
+  const checkedRadioByName = new Map<string, HTMLInputElement>()
+  for (const element of candidates) {
+    if (element instanceof HTMLInputElement && element.type === 'radio' && element.name && element.checked) {
+      checkedRadioByName.set(element.name, element)
+    }
+  }
+  const seenRadioGroups = new Set<string>()
+  return candidates.filter((element) => {
+    if (!(element instanceof HTMLInputElement) || element.type !== 'radio' || !element.name) {
+      return true
+    }
+    const checked = checkedRadioByName.get(element.name)
+    if (checked) {
+      return element === checked
+    }
+    if (seenRadioGroups.has(element.name)) {
+      return false
+    }
+    seenRadioGroups.add(element.name)
+    return true
+  })
+}
+
 export function QuotaResetAction({
   authIndex,
   resetCredits,
@@ -485,8 +531,25 @@ export function QuotaResetAction({
   const mountedRef = useRef(true)
   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false } }, [])
   const tooltipId = useId()
+  const popoverId = useId()
+  const popoverRef = useRef<HTMLDivElement | null>(null)
+  const restoreFocusRef = useRef(false)
   const actionRef = useRef<HTMLDivElement | null>(null)
   const buttonRef = useRef<HTMLButtonElement | null>(null)
+
+  const closePopover = useCallback((restoreFocus: boolean) => {
+    restoreFocusRef.current = restoreFocus
+    setOpen(false)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (open && popoverRef.current) {
+      (getTabbableElements(popoverRef.current)[0] ?? popoverRef.current).focus({ preventScroll: true })
+    } else if (!open && restoreFocusRef.current) {
+      restoreFocusRef.current = false
+      buttonRef.current?.focus({ preventScroll: true })
+    }
+  }, [open])
 
   const updatePopoverPosition = useCallback(() => {
     if (typeof window === 'undefined') {
@@ -503,8 +566,11 @@ export function QuotaResetAction({
     const maxHeight = provider === 'claude' ? 400 : RESET_CREDITS_POPOVER_MAX_HEIGHT
     const openBelow = spaceBelow >= maxHeight || spaceBelow >= spaceAbove
     const availableHeight = openBelow ? spaceBelow : spaceAbove
+    // Match the existing border-box width without changing the desktop or narrow-screen style.
+    const outerWidth = Math.min(320, window.innerWidth * .82)
+    const maxRight = Math.max(RESET_CREDITS_POPOVER_VIEWPORT_MARGIN, window.innerWidth - outerWidth - RESET_CREDITS_POPOVER_VIEWPORT_MARGIN)
     const sharedPosition = {
-      right: Math.max(RESET_CREDITS_POPOVER_VIEWPORT_MARGIN, Math.round(window.innerWidth - rect.right)),
+      right: Math.min(maxRight, Math.max(RESET_CREDITS_POPOVER_VIEWPORT_MARGIN, Math.round(window.innerWidth - rect.right))),
       maxHeight: Math.max(0, Math.min(maxHeight, availableHeight)),
     }
     // popover 使用 fixed 并选择空间更充足的一侧，避免被卡片或视口底部裁切。
@@ -589,7 +655,35 @@ export function QuotaResetAction({
     }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setOpen(false)
+        event.preventDefault()
+        closePopover(true)
+        return
+      }
+      if (event.key !== 'Tab' || !popoverRef.current) {
+        return
+      }
+      const popover = popoverRef.current
+      const tabbables = getTabbableElements(popover)
+      if (tabbables.length === 0) {
+        event.preventDefault()
+        popover.focus({ preventScroll: true })
+        return
+      }
+      const first = tabbables[0]
+      const last = tabbables[tabbables.length - 1]
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      const activeInside = Boolean(active && popover.contains(active))
+      // 拦截边界 Tab/Shift+Tab，将键盘焦点循环限制在确认框内部。
+      if (event.shiftKey) {
+        if (!activeInside || active === popover || active === first || isSameRadioGroup(active, first)) {
+          event.preventDefault()
+          last.focus()
+        }
+        return
+      }
+      if (!activeInside || active === popover || active === last || isSameRadioGroup(active, last)) {
+        event.preventDefault()
+        first.focus()
       }
     }
     document.addEventListener('pointerdown', handlePointerDown)
@@ -598,10 +692,15 @@ export function QuotaResetAction({
       document.removeEventListener('pointerdown', handlePointerDown)
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [open])
+  }, [closePopover, open])
+
+  const shouldRestoreFocusAfterConfirm = () => {
+    const active = document.activeElement
+    return !active || active === document.body || Boolean(popoverRef.current?.contains(active))
+  }
 
   const handleConfirm = async () => {
-    if (provider !== 'claude') { await onConfirm(); setOpen(false); return }
+    if (provider !== 'claude') { await onConfirm(); if (mountedRef.current) closePopover(shouldRestoreFocusAfterConfirm()); return }
     if (submittingRef.current || !selectedClaudeGrantId || !claudeDetails?.organizationId) return
     const actionKey = `${provider}:${authIndex}`
     const isCurrent = () => mountedRef.current && currentActionRef.current === actionKey
@@ -610,7 +709,7 @@ export function QuotaResetAction({
     try {
       const result = await onConfirm(selectedClaudeGrantId, claudeDetails.organizationId)
       if (!isCurrent()) return
-      if (result?.code === 'reset' || result?.code === 'already_used') setOpen(false)
+      if (result?.code === 'reset' || result?.code === 'already_used') closePopover(shouldRestoreFocusAfterConfirm())
       else { setClaudeMessage(result?.code ?? 'unknown'); setClaudeDetails(null) }
     } catch {
       if (isCurrent()) { setClaudeMessage('unknown'); setClaudeDetails(null) }
@@ -664,6 +763,7 @@ export function QuotaResetAction({
         aria-describedby={open ? undefined : tooltipId}
         aria-busy={loading}
         aria-expanded={open}
+        aria-controls={open ? popoverId : undefined}
         aria-haspopup="dialog"
       >
         {loading ? <LoadingSpinner size={13} /> : <IconGaugeReset size={13} />}
@@ -676,6 +776,9 @@ export function QuotaResetAction({
       )}
       {open && (
         <div
+          id={popoverId}
+          ref={popoverRef}
+          tabIndex={-1}
           className={`${styles.credentialQuotaResetPopover} ${provider === 'claude' ? styles.credentialQuotaResetClaudePopover : ''}`.trim()}
           role="dialog"
           aria-label={resetTitle}
@@ -720,7 +823,7 @@ export function QuotaResetAction({
             )}
           </div>
           <div className={styles.credentialQuotaResetActions}>
-            <button type="button" className={styles.credentialQuotaResetCancelButton} onClick={() => setOpen(false)} disabled={busy}>
+            <button type="button" className={styles.credentialQuotaResetCancelButton} onClick={() => closePopover(true)} disabled={busy}>
               {t('common.cancel')}
             </button>
             <button type="button" className={styles.credentialQuotaResetConfirmButton} onClick={() => void handleConfirm()} disabled={confirmDisabled} aria-busy={busy}>

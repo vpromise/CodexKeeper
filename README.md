@@ -115,6 +115,14 @@ in channel prefixes, and retain the primary quota observation time and newer
 response-header observations. Historical totals, pricing, layout and polling
 remain unchanged; the ledger records the excluded v2 features and pending choices.
 
+v2.2.1 has been selectively reviewed. Native quota client headers are updated,
+and reset confirmations stay inside narrow viewports and contain keyboard focus.
+Set `HIDE_API_KEY_PLAINTEXT=true` and restart to omit plaintext keys from API Key
+Settings and hide reveal/copy controls; masked keys and alias editing remain.
+This option defaults to false and does not encrypt SQLite storage or backups.
+Ranking and entrance animations remain excluded. Dependency upgrades await the
+required container validation; see the ledger for the exact reviewed boundary.
+
 Existing databases receive a backed-up migration that reduces stored latency scatter samples from at most 2,500 to 1,000 per bucket. Counts, maximums and percentile sketches are preserved. The realtime API now returns latency scatter data in place of the old response distribution; update external consumers together with Keeper.
 
 `USAGE_RAW_RETENTION_DAYS=0` keeps archived request details indefinitely. Values of 90 or more enable expiry of archive rows by request time; the hot table retains 90 local calendar days. Aggregated history and backup retention are independent. Deleted details cannot be used for later recalculation. Invalid values below 90 fall back to permanent retention with a warning.

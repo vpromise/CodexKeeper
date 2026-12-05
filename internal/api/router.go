@@ -49,15 +49,16 @@ type StatusRouteConfig struct {
 }
 
 type OptionalProviders struct {
-	UsageIdentity      service.UsageIdentityProvider
-	ErrorEvents        service.ErrorEventProvider
-	Quota              QuotaProvider
-	CPAAPIKeys         service.CPAAPIKeyProvider
-	AuthFiles          service.AuthFilesManagementProvider
-	CredentialStatus   service.CredentialStatusProvider
-	RequestLogs        service.RequestLogProvider
-	Status             StatusRouteConfig
-	CredentialPriority service.CredentialPriorityProvider
+	UsageIdentity       service.UsageIdentityProvider
+	ErrorEvents         service.ErrorEventProvider
+	Quota               QuotaProvider
+	CPAAPIKeys          service.CPAAPIKeyProvider
+	HideAPIKeyPlaintext bool
+	AuthFiles           service.AuthFilesManagementProvider
+	CredentialStatus    service.CredentialStatusProvider
+	RequestLogs         service.RequestLogProvider
+	Status              StatusRouteConfig
+	CredentialPriority  service.CredentialPriorityProvider
 }
 
 func NewRouter(
@@ -97,6 +98,7 @@ func NewRouter(
 	var errorEventProvider service.ErrorEventProvider
 	var quotaProvider QuotaProvider
 	var cpaAPIKeyProvider service.CPAAPIKeyProvider
+	var hideAPIKeyPlaintext bool
 	var authFilesProvider service.AuthFilesManagementProvider
 	var credentialStatusProvider service.CredentialStatusProvider
 	var credentialPriorityProvider service.CredentialPriorityProvider
@@ -107,6 +109,7 @@ func NewRouter(
 		errorEventProvider = optionalProviders[0].ErrorEvents
 		quotaProvider = optionalProviders[0].Quota
 		cpaAPIKeyProvider = optionalProviders[0].CPAAPIKeys
+		hideAPIKeyPlaintext = optionalProviders[0].HideAPIKeyPlaintext
 		authFilesProvider = optionalProviders[0].AuthFiles
 		credentialStatusProvider = optionalProviders[0].CredentialStatus
 		credentialPriorityProvider = optionalProviders[0].CredentialPriority
@@ -135,7 +138,7 @@ func NewRouter(
 	registerCredentialStatusRoutes(adminProtected, credentialStatusProvider)
 	registerCredentialPriorityRoutes(adminProtected, credentialPriorityProvider)
 	registerAuthSessionManagementRoutes(adminProtected, authHandler)
-	registerCPAAPIKeyRoutes(adminProtected, cpaAPIKeyProvider)
+	registerCPAAPIKeyRoutes(adminProtected, cpaAPIKeyProvider, hideAPIKeyPlaintext)
 	registerPricingRoutes(adminProtected, pricingProvider)
 	registerQuotaRoutes(adminProtected, quotaProvider)
 

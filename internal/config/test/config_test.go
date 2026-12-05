@@ -18,7 +18,7 @@ var configEnvKeys = []string{
 	"SQLITE_PATH", "BACKUP_ENABLED", "BACKUP_DIR", "BACKUP_INTERVAL", "BACKUP_RETENTION_DAYS",
 	"USAGE_RAW_RETENTION_DAYS",
 	"REQUEST_TIMEOUT", "LOG_LEVEL", "LOG_FILE_ENABLED", "LOG_DIR", "LOG_RETENTION_DAYS",
-	"AUTH_ENABLED", "LOGIN_PASSWORD", "LOGIN_PASSWORD_HASH", "AUTH_SESSION_TTL", "TRUSTED_PROXY_CIDRS", "TZ", "TLS_SKIP_VERIFY", "QUOTA_REFRESH_WORKER_LIMIT", "QUOTA_UPSTREAM_RESPONSES_ENABLED",
+	"HIDE_API_KEY_PLAINTEXT", "AUTH_ENABLED", "LOGIN_PASSWORD", "LOGIN_PASSWORD_HASH", "AUTH_SESSION_TTL", "TRUSTED_PROXY_CIDRS", "TZ", "TLS_SKIP_VERIFY", "QUOTA_REFRESH_WORKER_LIMIT", "QUOTA_UPSTREAM_RESPONSES_ENABLED",
 	"API_KEY_VIEWER_LOCAL_RANKING_ENABLED",
 }
 
@@ -335,3 +335,32 @@ func TestLoadFromEnvIgnoresRemovedMetadataSyncIntervalOverride(t *testing.T) {
 //
 //go:linkname executableDir cpa-usage-keeper/internal/config.executableDir
 var executableDir func() (string, error)
+
+func TestHideAPIKeyPlaintextConfiguration(t *testing.T) {
+	for _, test := range []struct {
+		value   string
+		want    bool
+		invalid bool
+	}{{"", false, false}, {"true", true, false}, {"false", false, false}, {"invalid", false, true}} {
+		t.Run(test.value, func(t *testing.T) {
+			withIsolatedEnvFiles(t)
+			t.Setenv("LOGIN_PASSWORD", "test-password")
+			t.Setenv("CPA_BASE_URL", "https://cpa.example.test")
+			t.Setenv("CPA_MANAGEMENT_KEY", "synthetic-secret")
+			t.Setenv("HIDE_API_KEY_PLAINTEXT", test.value)
+			cfg, err := Load(LoadOptions{})
+			if test.invalid {
+				if err == nil {
+					t.Fatal("invalid boolean accepted")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.HideAPIKeyPlaintext != test.want {
+				t.Fatalf("HideAPIKeyPlaintext=%v want %v", cfg.HideAPIKeyPlaintext, test.want)
+			}
+		})
+	}
+}

@@ -53,7 +53,7 @@ func DefaultProviderConfigs() ProviderConfigs {
 			Headers: map[string]string{
 				"Authorization": "Bearer $TOKEN$",
 				"Content-Type":  "application/json",
-				"User-Agent":    "Codex Desktop/0.160.1 (Mac OS 27.0.1; arm64) unknown (Codex Desktop; 26.930.61225)",
+				"User-Agent":    "Codex Desktop/0.173.0-alpha.4.1 (Mac OS 27.0.1; arm64) unknown (Codex Desktop; 26.1123.91003)",
 			},
 		},
 		ClaudeUsage: APICallConfig{
@@ -63,7 +63,7 @@ func DefaultProviderConfigs() ProviderConfigs {
 				"Authorization":  "Bearer $TOKEN$",
 				"Content-Type":   "application/json",
 				"anthropic-beta": "oauth-2025-04-20",
-				"User-Agent":     "claude-cli/2.1.280 (external, cli)",
+				"User-Agent":     "claude-cli/2.1.334 (external, cli)",
 			},
 		},
 		ClaudeProfile: APICallConfig{
@@ -73,7 +73,7 @@ func DefaultProviderConfigs() ProviderConfigs {
 				"Authorization":  "Bearer $TOKEN$",
 				"Content-Type":   "application/json",
 				"anthropic-beta": "oauth-2025-04-20",
-				"User-Agent":     "claude-cli/2.1.280 (external, cli)",
+				"User-Agent":     "claude-cli/2.1.334 (external, cli)",
 			},
 		},
 	}

@@ -29,6 +29,7 @@ describe('QuotaResetAction reset credit details', () => {
     await act(async () => root.unmount())
     container.remove()
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   const confirmButton = () => container.querySelector<HTMLButtonElement>('[role="dialog"] button[aria-busy]')!
@@ -62,6 +63,37 @@ describe('QuotaResetAction reset credit details', () => {
     await openAction(trigger)
     return trigger
   }
+
+  it('keeps the existing popover within the left edge on a 320px viewport', async () => {
+    vi.stubGlobal('innerWidth', 320)
+    const trigger = await renderAction(async () => ({ authIndex: 'codex-auth', availableCount: 1, credits: [] }))
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({ left: 12, right: 36, top: 100, bottom: 124, width: 24, height: 24, x: 12, y: 100, toJSON: () => ({}) })
+    await openAction(trigger)
+    const dialog = container.querySelector<HTMLElement>('[role="dialog"]')!
+    // Existing border-box width min(320px,82vw).
+    expect(Number.parseFloat(dialog.style.right)).toBeLessThanOrEqual(320 - 320 * .82 - 12)
+    vi.unstubAllGlobals()
+  })
+
+  it('contains keyboard focus and restores the trigger on Escape and cancel', async () => {
+    const trigger = await renderOpenAction(async () => ({ authIndex: 'codex-auth', availableCount: 1, credits: [] }))
+    const dialog = container.querySelector<HTMLElement>('[role="dialog"]')!
+    const cancel = dialog.querySelector<HTMLButtonElement>('button')!
+    expect(document.activeElement).toBe(cancel)
+    const backward = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })
+    await act(async () => cancel.dispatchEvent(backward))
+    expect(backward.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(confirmButton())
+    const forward = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    await act(async () => confirmButton().dispatchEvent(forward))
+    expect(document.activeElement).toBe(cancel)
+    await act(async () => cancel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })))
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+    await openAction(trigger)
+    await act(async () => container.querySelector<HTMLButtonElement>('[role="dialog"] button')!.click())
+    expect(document.activeElement).toBe(trigger)
+  })
 
   it('opens immediately, loads details, and gates confirmation until the request succeeds', async () => {
     const request = Promise.withResolvers<UsageQuotaResetCreditsResponse>()

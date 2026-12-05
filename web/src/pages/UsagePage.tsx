@@ -884,6 +884,7 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
     enabled: activeTab === 'settings',
   });
   const [apiKeySettings, setApiKeySettings] = useState<CpaApiKeySettingsItem[]>([]);
+  const [hideApiKeyPlaintext, setHideApiKeyPlaintext] = useState(false);
   const [apiKeySettingsLoading, setApiKeySettingsLoading] = useState(false);
   const [apiKeySettingsError, setApiKeySettingsError] = useState('');
   const [apiKeySettingsSavingId, setApiKeySettingsSavingId] = useState<string | null>(null);
@@ -1070,6 +1071,7 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
         return;
       }
       setApiKeySettings(response.items ?? []);
+      setHideApiKeyPlaintext(response.hideApiKeyPlaintext === true);
     } catch (error) {
       if (controller.signal.aborted) {
         return;
@@ -2351,6 +2353,7 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
                 />
                 <ApiKeySettingsCard
                   apiKeys={apiKeySettings}
+                  hideApiKeyPlaintext={hideApiKeyPlaintext}
                   loading={apiKeySettingsLoading}
                   savingId={apiKeySettingsSavingId}
                   onSaveAlias={handleSaveApiKeyAlias}

@@ -108,6 +108,8 @@ type Config struct {
 	LoginPasswordHash string
 	// AuthSessionTTL 是登录 session 有效时长。
 	AuthSessionTTL time.Duration
+	// HideAPIKeyPlaintext omits plaintext keys from the administrator settings response.
+	HideAPIKeyPlaintext bool
 }
 
 type LoadOptions struct {
@@ -232,6 +234,10 @@ func Load(options LoadOptions) (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	hideAPIKeyPlaintext, err := getBool("HIDE_API_KEY_PLAINTEXT", false)
+	if err != nil {
+		return nil, err
+	}
 	trustedProxyCIDRs, err := getCIDRs("TRUSTED_PROXY_CIDRS")
 	if err != nil {
 		return nil, err
@@ -297,6 +303,7 @@ func Load(options LoadOptions) (*Config, error) {
 		LoginPassword:                 strings.TrimSpace(os.Getenv("LOGIN_PASSWORD")),
 		LoginPasswordHash:             strings.TrimSpace(os.Getenv("LOGIN_PASSWORD_HASH")),
 		AuthSessionTTL:                authSessionTTL,
+		HideAPIKeyPlaintext:           hideAPIKeyPlaintext,
 		UsageRawRetentionDays:         usageRawRetentionDays,
 	}
 	if appHost := strings.TrimSpace(options.AppHost); appHost != "" {
