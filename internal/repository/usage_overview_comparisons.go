@@ -26,17 +26,27 @@ func newUsageOverviewComparisons(filter dto.UsageQueryFilter, byDay bool) *dto.U
 func usageOverviewComparisonBuckets(filter dto.UsageQueryFilter, byDay bool) []string {
 	buckets := []string{}
 	start, end := timeutil.NormalizeStorageTime(*filter.StartTime), timeutil.NormalizeStorageTime(*filter.EndTime)
-	cursor := start.Truncate(time.Hour)
 	if byDay {
-		cursor = time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, start.Location())
-	}
-	for cursor.Before(end) || (!filter.EndExclusive && cursor.Equal(end)) {
-		bucket, _ := usageOverviewBucket(cursor, byDay)
-		buckets = append(buckets, bucket)
-		if byDay {
-			cursor = cursor.AddDate(0, 0, 1)
-		} else {
-			cursor = cursor.Add(time.Hour)
+		for date := timeutil.DateOf(start); ; date = date.AddDays(1) {
+			bounds, exists := timeutil.DayBounds(date, start.Location())
+			if !exists {
+				continue
+			}
+			if bounds.Start.After(end) || (filter.EndExclusive && bounds.Start.Equal(end)) {
+				break
+			}
+			buckets = append(buckets, date.String())
+		}
+	} else {
+		includeEnd := !filter.EndExclusive
+		if filter.Range == "today" || filter.Range == "yesterday" {
+			// 与 Analysis 保持完整自然日轴和空终点；仅扩展显示轴，不改查询范围。
+			bounds, _ := timeutil.DayBounds(timeutil.DateOf(start), start.Location())
+			end, includeEnd = bounds.End, true
+		}
+		for cursor := start.Truncate(time.Hour); cursor.Before(end) || (includeEnd && cursor.Equal(end)); cursor = cursor.Add(time.Hour) {
+			bucket := usageOverviewBucket(cursor, false)
+			buckets = append(buckets, bucket)
 		}
 	}
 	return buckets
@@ -49,7 +59,7 @@ func applyUsageEventToComparisonOnly(comparisons *dto.UsageOverviewComparisonsRe
 	}
 	result := resolver.Calculate(UsageEventCostSubject(event))
 	row := dto.UsageComparisonItemRecord{Requests: 1, Failures: failed, InputTokens: event.InputTokens, OutputTokens: event.OutputTokens, CacheReadTokens: event.CacheReadTokens, CacheCreationTokens: event.CacheCreationTokens, ReasoningTokens: event.ReasoningTokens, TotalTokens: event.TotalTokens, CostUSD: result.Cost.TotalCostUSD, CostAvailable: result.Available}
-	row.Bucket, _ = usageOverviewBucket(event.Timestamp, comparisons.Granularity == "daily")
+	row.Bucket = usageOverviewBucket(event.Timestamp, comparisons.Granularity == "daily")
 	applyUsageOverviewComparison(comparisons, event.Model, event.APIGroupKey, row)
 	applyUsageOverviewIdentityComparison(comparisons, identityLookup, event.AuthIndex, row)
 }

@@ -722,3 +722,41 @@ skill 明确要求 **“Do not interpret silence, a previous explanation, or an 
 ### 发布及本地边界
 
 候选仅包含上述三组原生适配、回归与文档；没有上游 ancestry merge。当前 main push 仅 CI，tag／manual 才是二进制与容器发布；未改 workflow／仓库策略，不创建 tag／Release、不 dispatch、不发布镜像。提交／normal push 后按 exact SHA 核实远端与 Actions／checks／status，实际结果保存本轮运行回执；空 checks 不等于 CI 成功。原 checkout 仅在仍 clean 且可安全快进时更新，清理仅本轮隔离 worktree／branch／锁与临时服务。**本轮不部署服务器。**
+
+
+## 2026-12-06 待确认项目复评
+
+本节给出截至本次复评的有效决定。之前两次记录中的「13 项待确认」是当时状态。用户在本轮授权自行评估并集成有益部分，13 项中 3 项适配、10 项采用现有方案。无待确认事项。
+
+本次从 fork 的 `main` 提交 `45b2a57b6d73b6b1b44d76daf3b357094c033c42` 建立独立工作树。开始时原检出干净，未发现另一项同步，持有本仓库独占锁。按 Asia/Shanghai 记录。复核的 19 个上游变更提交均属于正式版历史，最新正式版仍为 v2.2.1（`ee142df2`），主分支仍为 `f4782974`。此前已审查的两个未发布提交维持原决定，本轮没有推进审查边界。[上游正式版](https://github.com/Willxup/cpa-usage-keeper/releases/tag/v2.2.1) · [已审查的主分支提交](https://github.com/Willxup/cpa-usage-keeper/commit/f47829741d6a3b65a95eeab8b4cf257a4614cb8b)
+
+| 上游项目及提交 | 决定 | 行为及依据 |
+| --- | --- | --- |
+| [#630 · 2cb53b46](https://github.com/Willxup/cpa-usage-keeper/commit/2cb53b46deb4fc06cc6b8182676101f5285ade48) | 保留分布图布局 | 保留日期、图例和现有高度。汇总入口继续打开详情，读者可以随时看到所选日期。 |
+| [#595 · 44c2e390](https://github.com/Willxup/cpa-usage-keeper/commit/44c2e39007f348bc8c3f5ab064765a14df41030d)、[#621 · ecad3013](https://github.com/Willxup/cpa-usage-keeper/commit/ecad3013a335954193aa8facd350e207e2935ab5)、[#642 · b8d0485d](https://github.com/Willxup/cpa-usage-keeper/commit/b8d0485de5808791c502996787140ebce8382d44)、[#649 · 4a9a14ab](https://github.com/Willxup/cpa-usage-keeper/commit/4a9a14aba4ad9c99c19bdcd5ec6aea9d4c726b57) | 保留读时费用估算 | 看板按当前保存价格估算同一批请求。旧明细可能已清理，回填历史价格无法还原当时的真实报价。只有另行定义结算账本、适用起始日和旧账处理方式时再考虑冻结费用。 |
+| [#627 · d1d56533](https://github.com/Willxup/cpa-usage-keeper/commit/d1d56533db5bf7c6347b140876a79dccccfb92a8) | 保留配额历史的现有交互 | 继续直接展示已有周期。默认折叠和自动滚动会增加查看常用明细的步骤。 |
+| [#629 · e5b5f04b](https://github.com/Willxup/cpa-usage-keeper/commit/e5b5f04b3764d1ffeb654c0df59ef45634f69249)、[#635 · 1b30badb](https://github.com/Willxup/cpa-usage-keeper/commit/1b30badb334caac1b99044f9884b88ca35bcbab2) | 维持现有延迟和首 Token 耗时指标 | 模型生成速度需要新样本、分母、汇总列和历史回填。缺少有效 TTFT 的请求会影响比较，当前保留可解释的现有指标。 |
+| [#638 · 1cce5e5b](https://github.com/Willxup/cpa-usage-keeper/commit/1cce5e5b46ecf780db42a2aef0655bf915d529f9) | 集成总览刷新的有限方案 | 卡片、趋势和用量分布仅复用同一查询成功的数据。切换 Key 或时间范围时即时隐藏旧值，迟到的响应不能覆盖新查询，包括切回仍新鲜的缓存。普通刷新失败保留同范围成功值并显示错误，401 清除数据。保留原有提示框手势和图表布局。 |
+| [#655 · 59354601](https://github.com/Willxup/cpa-usage-keeper/commit/59354601562d2f466d5816eab1faf96eb505d993) | 沿用管理员密码和会话 | 现有需求由单管理员入口覆盖。引入 OIDC 需要额外维护可信身份源、主体映射及撤销策略。 |
+| [#656 · e153b8d8](https://github.com/Willxup/cpa-usage-keeper/commit/e153b8d8e97d5edc2190b3288bb15ea7e1571a78) | 集成原生时间读取和显示修复 | 按真实日期边界查询旧小时桶、日桶、原始事件和缓存。日桶 RPM、TPM 按实际分钟数计算，重复钟面按时刻排序并显示偏移，半小时切换日的小时选择器与 API 使用相同的时间间隔。 |
+| [#658 · f298d065](https://github.com/Willxup/cpa-usage-keeper/commit/f298d0654c04b24ab26b17c827aaf4d2a81024ed) | 保留凭据名称和已有路由 | 已有书签、接口字段、偏好和外部调用方继续使用原有名称。单纯改名收益有限。 |
+| [#675 · 930a0d97](https://github.com/Willxup/cpa-usage-keeper/commit/930a0d97138e6ead69b7a222e80b2bdb7296efe0) | 保留全部有效 API Key 选项 | 窗口内零调用的 Key 仍可选，管理员可以检查闲置或断流渠道。 |
+| [#696 · da90f2b6](https://github.com/Willxup/cpa-usage-keeper/commit/da90f2b6447cb7eb9b3197d3f7a81220707ed067)、[#711 · 7d288484](https://github.com/Willxup/cpa-usage-keeper/commit/7d288484f9a474b4ec48861f6bce204836f5dc11)、[#741 · 8138f547](https://github.com/Willxup/cpa-usage-keeper/commit/8138f5470fdaf64a0838b41cefce8b9c83347229) | 保留请求明细轮询 | 首页每 10 秒刷新，后页支持手动刷新。当前用途无需更短时延，新增 SSE 的连接上限、代理缓冲、断线重放与鉴权失效会增加维护成本。 |
+| [#740 · a54b0b1c](https://github.com/Willxup/cpa-usage-keeper/commit/a54b0b1cb0f53e0447b4433422e64fe6b375efef) | 收紧自动价格预览来源 | 两份目录共用来源筛选。可识别的 OpenAI、Anthropic 家族仅采信本家、对应官方云以及兜底的 OpenRouter、Vercel。通用目录保留列入可信名单的按量报价。未知转售、订阅套餐和本地运行时不能给出自动建议，显式零价、缺失价格、地区和微调身份仍分别处理。预览不写价。 |
+| [#734 · 40ef5223](https://github.com/Willxup/cpa-usage-keeper/commit/40ef5223bdc15f5e3788c9d35a46708a72b6830a) | 保留精确 0% 的配额观察 | 滚动重置时间可能产生空周期，但零用量也是可查看的观测。省略后无法补回。继续保存零观察，已有观察时间和响应头归属修复仍适用。 |
+| [#730 · aef690e5](https://github.com/Willxup/cpa-usage-keeper/commit/aef690e52ca002ec345efd6055b7a2bf79cdedbc) | 保留十维汇总 | 旧库仍能按模型别名、响应服务层级、端点和执行器追溯。没有足以抵消丢失历史维度风险的本地性能证据。 |
+
+### 数据和接口边界
+
+- 自然日可以有 23、23.5、24 或 25 小时。旧汇总行继续沿用各自写入时的键，读取时将午夜跳时的旧日桶映射回所属日期。Overview 与 Latency 各自沿用原小时锚点，无法把旧小时拆分到两个自然日的长日场景使用已有日汇总。修复作用于图表日桶速率及时间查询，整段窗口按 24 小时折算的日均估算仍沿用既有定义。
+- 价格预览只给出建议，手工配置可继续使用。一次更新实际价格仍会影响历史费用估算。没有数据库迁移、原始数据回填、归档重写或额度操作。依赖持久化费用和配额历史新交互的 #673 仍超出当前范围。#745 的容器依赖升级维持技术延期。
+- 只读核对本地 CodexProxy 已提交源码 `6db2d064`，生产者、RESP、管理路由、Key PATCH 与凭据序列化的五个 blob 和上次一致。Keeper 继续仅采集原生 Codex／Claude，使用 v0 管理接口及 AUTH、SUBSCRIBE usage、LPOP usage。未访问真实队列或服务器。
+
+
+### 验证
+
+- 前端按锁文件安装，Vitest 全部 161 个文件、1313 项通过。ESLint、TypeScript、Vite 生产构建通过。Node 26 按开发说明禁用了实验性 Web Storage。当前 `npm ci` 报出 21 条依赖审计提示，本轮未升级依赖。
+- Go 在 darwin/arm64 上使用 CGO 和实际 SQLite 3.53.3。全量 `go test -count=1 ./cmd/... ./internal/...` 的 30 个有测试包共通过 2598 项（含子测试）。日志测试 `TestDedicatedErrorMaintenanceClosesStaleDailyFile` 因 macOS 缺少 `/proc/self/fd` 跳过。受影响的 repository、timeutil、pricingmetadata 递归 race 通过 729 项，service 的定价、总览及时间相关 race 通过 175 项。全包 race 不在本次验证范围内。
+- 实际 Vite 产物先于 Go 测试生成并嵌入服务端，CGO 构建及 `--version` 通过。使用 Go 1.27.4、Apple clang 21、Node 26.14.0、npm 11.21.3。SQLite 回归使用临时数据库、独立预置的旧汇总行和模拟价格目录。覆盖 UTC 亚秒开闭边界、上海校验、重复整点、跳过午夜、半小时切换、冷启动／增量缓存与按当前价读取。使用历史上已发生的哈瓦那重复午夜验证规则，避免将操作系统时区数据库中会更新的预测写成永久测试事实。
+- 在真实 Chrome 中加载生产构建，所有 API 使用合成数据。1280 像素浅色和 320 像素深色均验证同查询刷新保留原图表、切 Key 后先隐藏旧值再显示新值，以及回拨区间两端的偏移。没有连接生产服务，未进行 Linux／Windows 运行时、Docker、WebKit 和真实触屏验收。
+- 已验证源码、测试、构建输入及图标共 1094 个，SHA-256 汇总为 `0235cd4f667b2c0c82beafcf0fb819a1670763a36f761cf782aa6115545fcda1`。五个嵌入文件的汇总为 `bc1097b4cbb81f72faca0d41914003f573307d7a88a132a39f11a36213242458`。CGO 验证二进制为 `46c697222aefed102df666ff49c7a91dc88b8ef3f70a6fcf03f70aafa32d5fff`。逐路径哈希、测试日志及推送后的精确提交与 CI 回执留在本次运行记录。

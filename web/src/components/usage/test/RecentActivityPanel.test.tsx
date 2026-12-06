@@ -67,4 +67,11 @@ describe('RecentActivityPanel', () => {
     expect(html).toContain('Total tokens');
     expect(html).toContain('Success Rate');
   });
+  it('distinguishes a window starting and ending at the same clock time during a fold', () => {
+    const html = renderPanel({ activity: { ...buildUsageActivityFixture(), timezone: 'America/New_York',
+      window_start: '2026-11-01T01:00:00-04:00', window_end: '2026-11-01T01:00:00-05:00' } });
+    expect(html).toContain('01:00 UTC-04:00');
+    expect(html).toContain('01:00 UTC-05:00');
+  });
+
 });

@@ -31,6 +31,7 @@ interface UsageStatsState {
   lastRefreshedAt: number | null;
   lastRealtimeRefreshedAt: number | null;
   lastQueryKey: string | null;
+  lastErrorQueryKey: string | null;
   lastRealtimeQueryKey: string | null;
   lastRealtimeErrorQueryKey: string | null;
   loadUsageStats: (options?: LoadUsageStatsOptions) => Promise<void>;
@@ -61,6 +62,7 @@ export const useUsageStatsStore = create<UsageStatsState>((set, get) => ({
   lastRefreshedAt: null,
   lastRealtimeRefreshedAt: null,
   lastQueryKey: null,
+  lastErrorQueryKey: null,
   lastRealtimeQueryKey: null,
   lastRealtimeErrorQueryKey: null,
   loadUsageStats: async (options = {}) => {
@@ -79,16 +81,17 @@ export const useUsageStatsStore = create<UsageStatsState>((set, get) => ({
     const queryKey = buildUsageStatsQueryKey(request, apiKeyId);
     const overviewFresh = Boolean(!force && usage && lastRefreshedAt && lastQueryKey === queryKey && now - lastRefreshedAt < staleTimeMs);
 
-    if (overviewFresh) {
-      return;
-    }
-
     if (loading && activeOverviewRequest) {
       if (activeOverviewRequestKey === queryKey) {
         return activeOverviewRequest;
       }
       activeOverviewRequestController?.abort();
+      activeOverviewRequest = null;
+      activeOverviewRequestKey = null;
+      activeOverviewRequestController = null;
+      if (overviewFresh) set({ loading: false, error: '' });
     }
+    if (overviewFresh) return;
 
     const controller = new AbortController();
     activeOverviewRequestController = controller;
@@ -122,6 +125,8 @@ export const useUsageStatsStore = create<UsageStatsState>((set, get) => ({
           set({
             loading: false,
             error: message,
+            lastErrorQueryKey: queryKey,
+            ...(message === 'AUTH_REQUIRED' ? { usage: null, lastQueryKey: null, lastRefreshedAt: null } : {}),
           });
         }
         throw error;
@@ -222,6 +227,6 @@ export const useUsageStatsStore = create<UsageStatsState>((set, get) => ({
     activeRealtimeRequest = null;
     activeRealtimeRequestKey = null;
     activeRealtimeRequestController = null;
-    set({ usage: null, realtime: null, error: '', realtimeError: '', loading: false, realtimeLoading: false, lastRefreshedAt: null, lastRealtimeRefreshedAt: null, lastQueryKey: null, lastRealtimeQueryKey: null, lastRealtimeErrorQueryKey: null });
+    set({ usage: null, realtime: null, error: '', realtimeError: '', loading: false, realtimeLoading: false, lastRefreshedAt: null, lastRealtimeRefreshedAt: null, lastQueryKey: null, lastErrorQueryKey: null, lastRealtimeQueryKey: null, lastRealtimeErrorQueryKey: null });
   }
 }));

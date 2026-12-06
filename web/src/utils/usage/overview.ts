@@ -14,13 +14,6 @@ export const getCurrentOverviewUsage = <T>(
   return usage;
 };
 
-export const getDailyAverageCardUsage = <T>(
-  currentUsage: T | null,
-  fallbackUsage: T | null,
-  reserveVisible: boolean,
-  loading = false,
-): T | null => currentUsage ?? (reserveVisible && loading ? fallbackUsage : null);
-
 export const isDailyAverageRange = ({
   range,
   customStart,

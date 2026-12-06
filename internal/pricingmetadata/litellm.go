@@ -67,6 +67,16 @@ func liteLLMProviderID(provider string) string {
 	switch provider {
 	case "text-completion-openai":
 		return "openai"
+	case "azure_ai":
+		return "azure-ai"
+	case "vertex_ai-anthropic_models":
+		return "google-vertex-anthropic"
+	case "bedrock", "bedrock_converse":
+		return "amazon-bedrock"
+	case "bedrock_mantle":
+		return "amazon-bedrock-mantle"
+	case "vercel_ai_gateway":
+		return "vercel"
 	default:
 		return provider
 	}

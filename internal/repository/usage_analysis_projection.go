@@ -2,13 +2,13 @@ package repository
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
 	"cpa-usage-keeper/internal/entities"
 	"cpa-usage-keeper/internal/pricing"
 	"cpa-usage-keeper/internal/repository/dto"
-	"cpa-usage-keeper/internal/timeutil"
 
 	"gorm.io/gorm"
 )
@@ -81,15 +81,21 @@ func loadAnalysisOverviewDailyStatsWithFilter(db *gorm.DB, filter dto.UsageQuery
 
 func loadAnalysisOverviewStatProjection(query *gorm.DB, filter dto.UsageQueryFilter, start, end time.Time, grain string, activeFields pricing.ActiveFields) ([]analysisOverviewStatProjection, error) {
 	rows := make([]analysisOverviewStatProjection, 0)
-	query = query.
+	buckets := overviewBucketRead(start, end, grain)
+	query = buckets.query(query).
 		Select(analysisOverviewProjectionColumns(activeFields)).
-		Where("bucket_start >= ? AND bucket_start < ?", timeutil.FormatStorageTime(start), timeutil.FormatStorageTime(end)).
 		Order("bucket_start asc")
 	if apiGroupKey := strings.TrimSpace(filter.APIGroupKey); apiGroupKey != "" {
 		query = query.Where("api_group_key = ?", apiGroupKey)
 	}
 	if err := query.Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("load usage overview %s stats: %w", grain, err)
+	}
+	if !buckets.stableOffset {
+		for i := range rows {
+			rows[i].BucketStart = buckets.displayStart(rows[i].BucketStart)
+		}
+		sort.SliceStable(rows, func(i, j int) bool { return rows[i].BucketStart.Before(rows[j].BucketStart) })
 	}
 	return rows, nil
 }

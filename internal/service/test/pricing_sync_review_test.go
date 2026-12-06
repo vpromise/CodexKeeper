@@ -155,7 +155,11 @@ func TestPricingSyncPreservesProviderFallbackOrder(t *testing.T) {
 		}{
 			{"native_before_cloud", "openai", "gpt-4.1", "azure", "gpt_4_1", "2", "8", "gpt_4_1", "openai"},
 			{"cloud_when_native_unavailable", "openai", "gpt-4.1", "azure", "gpt_4_1", "null", "8", "gpt_4_1", "azure"},
-			{"third_party_exact_before_normalized", "openrouter", "gpt-4.1", "custom", "gpt_4_1", "2", "8", "gpt_4_1", "custom"},
+			{"trusted_aggregator_before_exact_reseller", "openrouter", "gpt-4.1", "custom", "gpt_4_1", "2", "8", "gpt_4_1", "openrouter"},
+			{"azure_before_aggregator", "azure", "gpt-4.1", "openrouter", "gpt_4_1", "2", "8", "gpt_4_1", "azure"},
+			{"other_brand_cannot_quote_native_model", "deepseek", "gpt_4_1", "openrouter", "gpt-4.1", "2", "8", "gpt_4_1", "openrouter"},
+			{"bedrock_before_aggregator", "amazon-bedrock", "claude-sonnet", "vercel", "claude_sonnet", "2", "8", "claude_sonnet", "amazon-bedrock"},
+			{"anthropic_before_bedrock", "anthropic", "claude-sonnet", "amazon-bedrock", "claude_sonnet", "2", "8", "claude_sonnet", "anthropic"},
 			{"plan_zero_does_not_replace_api_price", "minimax-coding-plan", "minimax-m3", "openrouter", "minimax_m3", "0", "0", "minimax_m3", "openrouter"},
 			{"exact_plan_zero_does_not_replace_api_price", "minimax-coding-plan", "minimax_m3", "openrouter", "minimax-m3", "0", "0", "minimax_m3", "openrouter"},
 		} {
@@ -164,6 +168,39 @@ func TestPricingSyncPreservesProviderFallbackOrder(t *testing.T) {
 				preview := previewReviewCatalog(t, source, catalog, "custom/"+tc.requested)
 				if len(preview.Matches) != 1 || preview.Matches[0].SourceProviderID != tc.want {
 					t.Fatalf("expected %s pricing: %+v", tc.want, preview)
+				}
+			})
+		}
+	}
+}
+
+func TestPricingSyncLiteLLMTrustedAliases(t *testing.T) {
+	for _, tc := range []struct{ source, model, want string }{
+		{"vertex_ai-anthropic_models", "claude-sonnet", "google-vertex-anthropic"},
+		{"bedrock_mantle", "claude-sonnet", "amazon-bedrock-mantle"},
+		{"azure_ai", "gpt-4.1", "azure-ai"},
+		{"vercel_ai_gateway", "custom-alias", "vercel"},
+	} {
+		t.Run(tc.source, func(t *testing.T) {
+			catalog := reviewOfficialPriceCatalog("litellm", tc.source, tc.model, "unknown-reseller", tc.model, "2", "8", "null")
+			preview := previewReviewCatalog(t, "litellm", catalog, "route/"+tc.model)
+			if len(preview.Matches) != 1 || preview.Matches[0].SourceProviderID != tc.want {
+				t.Fatalf("expected %s offer, got %+v", tc.want, preview)
+			}
+		})
+	}
+}
+
+func TestPricingSyncLeavesUntrustedOffersUnmatched(t *testing.T) {
+	for _, source := range []string{"models-dev", "litellm"} {
+		for _, tc := range []struct{ provider, price string }{
+			{"custom", "2"}, {"302ai", "3"}, {"vendor-coding-plan", "1"}, {"ollama", "0"},
+		} {
+			t.Run(source+"/"+tc.provider, func(t *testing.T) {
+				catalog := reviewOfficialPriceCatalog(source, tc.provider, "gpt-4.1", "openai", "unrelated", tc.price, tc.price, "null")
+				preview := previewReviewCatalog(t, source, catalog, "gpt-4.1", "custom/gpt-4.1")
+				if len(preview.Matches) != 0 || len(preview.UnmatchedModels) != 2 {
+					t.Fatalf("unexpected preview from %s: %+v", tc.provider, preview)
 				}
 			})
 		}

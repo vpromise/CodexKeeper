@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { disambiguateTimeLabels } from '@/utils/usage/timeLabels';
 import { useTranslation } from 'react-i18next';
 import type { UsageActivityResponse, UsageActivityWindow } from '@/lib/types';
 import {
@@ -38,11 +39,14 @@ export function RecentActivityPanel({
   const { t } = useTranslation();
   const projectTimeZone = activity?.timezone?.trim() || undefined;
   const dateTimeFormatter = useMemo(() => createActivityDateTimeFormatter(projectTimeZone), [projectTimeZone]);
-  const windowStart = parseActivityTime(activity?.window_start);
-  const windowEnd = parseActivityTime(activity?.window_end);
-  const sharedWindowLabel = windowStart > 0 && windowEnd > 0
-    ? `${formatActivityDateTime(windowStart, dateTimeFormatter)} – ${formatActivityDateTime(windowEnd, dateTimeFormatter)}`
-    : '';
+  const start = parseActivityTime(activity?.window_start);
+  const end = parseActivityTime(activity?.window_end);
+  const sharedWindowLabel = useMemo(() => {
+    if (start <= 0 || end <= 0) return '';
+    const instants = [start, end];
+    return disambiguateTimeLabels(instants.map(value => new Date(value).toISOString()), projectTimeZone,
+      (_, index) => formatActivityDateTime(instants[index], dateTimeFormatter)).join(' – ');
+  }, [dateTimeFormatter, start, end, projectTimeZone]);
   const displayError = error === 'ACTIVITY_LOAD_FAILED'
     ? t('usage_stats.recent_activity_load_failed')
     : error === 'AUTH_REQUIRED'

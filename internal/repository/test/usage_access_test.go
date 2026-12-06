@@ -38,7 +38,7 @@ func finalizeUsageOverview(overview *dto.UsageOverviewRecord)
 func applyUsageOverviewQuery(query *gorm.DB, filter dto.UsageQueryFilter) *gorm.DB
 
 //go:linkname usageOverviewBucket cpa-usage-keeper/internal/repository.usageOverviewBucket
-func usageOverviewBucket(timestamp time.Time, byDay bool) (string, int64)
+func usageOverviewBucket(timestamp time.Time, byDay bool) string
 
 //go:linkname usageOverviewRealtimeWindow cpa-usage-keeper/internal/repository.usageOverviewRealtimeWindow
 func usageOverviewRealtimeWindow(value string) (time.Duration, time.Duration)
@@ -88,4 +88,4 @@ func sumLongUsageWindowTokenStats(db *gorm.DB, authIndex string, start, end time
 func usageWindowStatsFromTokenStats(rows opaqueWindowTokenRows, costResolver pricing.Resolver) UsageWindowStats
 
 //go:linkname loadCredentialHealthCacheRowsBatched cpa-usage-keeper/internal/repository.loadCredentialHealthCacheRowsBatched
-func loadCredentialHealthCacheRowsBatched(db *gorm.DB, start time.Time, batchSize int, handle func(opaqueCredentialHealthRows) error) error
+func loadCredentialHealthCacheRowsBatched(db *gorm.DB, start, anchor time.Time, batchSize int, handle func(opaqueCredentialHealthRows) error) error

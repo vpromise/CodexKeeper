@@ -73,7 +73,7 @@ const parseCustomDateParam = (value: string | undefined): { value: string; times
 
 const parseCustomHourParam = (value: string | undefined): { value: string; timestampMs: number } | undefined => {
   const trimmed = value?.trim();
-  if (!trimmed || !/^\d{4}-\d{2}-\d{2}T\d{2}:00:00(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(trimmed)) return undefined;
+  if (!trimmed || !/^\d{4}-\d{2}-\d{2}T\d{2}:[0-5]\d:00(?:\.0+)?(?:Z|[+-]\d{2}:\d{2})$/.test(trimmed)) return undefined;
   const timestampMs = Date.parse(trimmed);
   return Number.isFinite(timestampMs) ? { value: trimmed, timestampMs } : undefined;
 };

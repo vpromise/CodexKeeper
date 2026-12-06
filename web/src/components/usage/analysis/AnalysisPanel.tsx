@@ -1,3 +1,4 @@
+import { disambiguateTimeLabels } from '@/utils/usage/timeLabels';
 import { useEffect, useMemo, useState, type CSSProperties, type FocusEvent, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import '@/lib/chartjs';
@@ -494,6 +495,12 @@ const formatBucketLabel = (bucket: string, granularity: AnalysisResponse['granul
   return `${String(date.getHours()).padStart(2, '0')}:00`;
 };
 
+const formatBucketLabels = (buckets: readonly string[], granularity: AnalysisResponse['granularity'], timezone?: string) => (
+  granularity === 'daily'
+    ? buckets.map((bucket) => formatBucketLabel(bucket, granularity, timezone))
+    : disambiguateTimeLabels(buckets, timezone, (bucket) => formatBucketLabel(bucket, granularity, timezone), 'hours')
+);
+
 const compareModelNames = (left: string, right: string) => {
   if (left === right) return 0;
   return left < right ? -1 : 1;
@@ -544,7 +551,7 @@ function buildTopModelsViewModel(
   });
 
   return {
-    labels: buckets.map((bucket) => formatBucketLabel(bucket, granularity, timezone)),
+    labels: formatBucketLabels(buckets, granularity, timezone),
     series,
     bucketTotals: Array.from({ length: buckets.length }, (_, index) =>
       ranked.reduce((sum, item) => sum + item.totalTokens[index], 0)),
@@ -665,8 +672,9 @@ function buildTopModelsChartOptions({
 }
 
 function buildTokenUsageRows(buckets: AnalysisTokenUsageBucket[], granularity: AnalysisResponse['granularity'], timezone?: string): ChartRow[] {
-  return buckets.map((bucket) => ({
-    label: formatBucketLabel(bucket.bucket, granularity, timezone),
+  const labels = formatBucketLabels(buckets.map((bucket) => bucket.bucket), granularity, timezone);
+  return buckets.map((bucket, index) => ({
+    label: labels[index],
     input: calculateDisplayInputTokens({
       inputTokens: bucket.input_tokens,
       cacheReadTokens: bucket.cache_read_tokens,

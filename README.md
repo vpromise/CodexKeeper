@@ -101,7 +101,7 @@ Four independent fixes from v2.1.0 are selectively backported: credential dialog
 restore focus when their opener disappears, health tooltip arrows align with the
 edge buckets, provider icons reject inherited object names, and API key listing
 honors caller cancellation while waiting for SQLite. The existing credential
-layout, polling, pricing and collection protocol are retained; SSE remains pending.
+layout, pricing and collection protocol are retained. Request details poll every 10 seconds on the first page. Later pages refresh manually.
 
 v2.1.1 has also been reviewed. Its independent idle-health color fix is
 backported: empty buckets follow the existing light/dark theme, while success,
@@ -113,7 +113,7 @@ inspection results, exclude failed-only local models from pricing suggestions,
 honor pricing-query cancellation, preserve fine-tuned model IDs after whitespace
 in channel prefixes, and retain the primary quota observation time and newer
 response-header observations. Historical totals, pricing, layout and polling
-remain unchanged; the ledger records the excluded v2 features and pending choices.
+remain unchanged; the ledger records each decision.
 
 v2.2.1 has been selectively reviewed. Native quota client headers are updated,
 and reset confirmations stay inside narrow viewports and contain keyboard focus.
@@ -122,6 +122,8 @@ Settings and hide reveal/copy controls; masked keys and alias editing remain.
 This option defaults to false and does not encrypt SQLite storage or backups.
 Ranking and entrance animations remain excluded. Dependency upgrades await the
 required container validation; see the ledger for the exact reviewed boundary.
+
+Overview trends stay visible during refreshes of the same query. Changing the API key or time range clears the previous values. Calendar-day charts use the project time zone and distinguish repeated clock times by UTC offset. Price previews prefer first-party and official cloud offers for recognized native models, with OpenRouter and Vercel as fallbacks. Models offered only by unknown resellers, subscriptions or local runtimes need a manual price. Historical cost estimates use the currently saved prices.
 
 Existing databases receive a backed-up migration that reduces stored latency scatter samples from at most 2,500 to 1,000 per bucket. Counts, maximums and percentile sketches are preserved. The realtime API now returns latency scatter data in place of the old response distribution; update external consumers together with Keeper.
 

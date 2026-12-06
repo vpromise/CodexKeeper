@@ -13,7 +13,7 @@ export type UsageOverviewPayload = Omit<UsageOverviewResponse, 'usage'> & {
 
 export interface UseUsageDataReturn {
   usage: UsageOverviewPayload | null;
-  currentUsage: UsageOverviewPayload | null;
+  timezone: string | undefined;
   loading: boolean;
   error: string;
   lastRefreshedAt: Date | null;
@@ -40,6 +40,7 @@ export function useUsageData(options: UseUsageDataOptions = {}): UseUsageDataRet
   const storeError = useUsageStatsStore((state) => state.error);
   const lastRefreshedAtTs = useUsageStatsStore((state) => state.lastRefreshedAt);
   const lastQueryKey = useUsageStatsStore((state) => state.lastQueryKey);
+  const lastErrorQueryKey = useUsageStatsStore((state) => state.lastErrorQueryKey);
   const loadUsageStats = useUsageStatsStore((state) => state.loadUsageStats);
 
   const rangeQuery = useMemo(
@@ -48,7 +49,7 @@ export function useUsageData(options: UseUsageDataOptions = {}): UseUsageDataRet
   );
 
   const loadUsage = useCallback(async () => {
-    if (!rangeQuery.valid) return;
+    if (!enabled || !rangeQuery.valid) return;
     try {
       await loadUsageStats({
         force: true,
@@ -68,7 +69,7 @@ export function useUsageData(options: UseUsageDataOptions = {}): UseUsageDataRet
       }
       throw error;
     }
-  }, [apiKeyId, loadUsageStats, onAuthRequired, onRangeBoundsConflict, rangeQuery]);
+  }, [apiKeyId, enabled, loadUsageStats, onAuthRequired, onRangeBoundsConflict, rangeQuery]);
 
   useEffect(() => {
     if (!enabled || !rangeQuery.valid) {
@@ -91,15 +92,15 @@ export function useUsageData(options: UseUsageDataOptions = {}): UseUsageDataRet
     });
   }, [apiKeyId, enabled, loadUsageStats, onAuthRequired, onRangeBoundsConflict, rangeQuery]);
 
-  const currentQueryKey = rangeQuery.valid ? buildUsageStatsQueryKey(rangeQuery, apiKeyId) : null;
-  const usage = usageSnapshot as UsageOverviewPayload | null;
+  const currentQueryKey = enabled && rangeQuery.valid ? buildUsageStatsQueryKey(rangeQuery, apiKeyId) : null;
+  const usage = getCurrentOverviewUsage(usageSnapshot, currentQueryKey, lastQueryKey);
 
   return {
     usage,
-    currentUsage: getCurrentOverviewUsage(usage, currentQueryKey, lastQueryKey),
+    timezone: usageSnapshot?.timezone,
     loading,
-    error: storeError || '',
-    lastRefreshedAt: lastRefreshedAtTs ? new Date(lastRefreshedAtTs) : null,
+    error: currentQueryKey && lastErrorQueryKey === currentQueryKey ? storeError : '',
+    lastRefreshedAt: usage && lastRefreshedAtTs ? new Date(lastRefreshedAtTs) : null,
     loadUsage,
   };
 }

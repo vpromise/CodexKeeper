@@ -50,7 +50,7 @@ import {
 } from '@/components/usage/RequestEventsDetailsCard';
 import { clampCustomRangeToCurrentBounds, clampStoredUsageRangeStateToCurrentBounds, parseLegacyCustomRange, parseStoredUsageRangeState, resolveUsageRangeRecoveryTimeZone, serializeUsageRangeState, type StoredUsageRangeState } from '@/utils/usage/customRange';
 import { buildUsageRangeQuery } from '@/utils/usage/rangeQuery';
-import { getDailyAverageCardUsage, isDailyAverageRange } from '@/utils/usage/overview';
+import { isDailyAverageRange } from '@/utils/usage/overview';
 import type { Theme } from '@/types';
 import { BrandLink } from '@/components/BrandLink';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
@@ -796,7 +796,7 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
 
   const {
     usage,
-    currentUsage: currentOverviewUsage,
+    timezone: overviewTimezone,
     loading,
     error,
     loadUsage
@@ -841,8 +841,8 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
   });
   const activityWindow = manualActivityWindow ?? activity?.window ?? null;
   const activityWindowIsCurrent = manualActivityWindow !== null || activityMatchesRequest;
-  const rangeTimeZone = status?.timezone ?? usage?.timezone ?? timeRangeState.timeZone;
-  const credentialTimeZone = resolveCredentialTimeZone(status?.timezone, usage?.timezone);
+  const rangeTimeZone = status?.timezone ?? overviewTimezone ?? timeRangeState.timeZone;
+  const credentialTimeZone = resolveCredentialTimeZone(status?.timezone, overviewTimezone);
   const handleTimeRangeChange = useCallback((range: UsageTimeRange, nextCustomRange?: UsageCustomRange) => {
     pendingLegacyCustomRangeRef.current = null;
     try {
@@ -1961,7 +1961,6 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
     customStart: customRange?.start,
     customEnd: customRange?.end,
   });
-  const dailyAverageCardUsage = getDailyAverageCardUsage(currentOverviewUsage, usage, reserveDailyAverageCard, loading);
 
   return (
     <div className={`${styles.pageShell} ${!isEmbeddedInCPAMC ? styles.standalone : ''}`.trim()} data-keeper-page="usage">
@@ -2180,7 +2179,7 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
                 <StatCards
                   usage={usage}
                   loading={overviewDisplayLoading}
-                  dailyAverageUsage={dailyAverageCardUsage}
+                  dailyAverageUsage={usage}
                   reserveDailyAverage={reserveDailyAverageCard}
                   sparklines={{
                     requests: requestsSparkline,

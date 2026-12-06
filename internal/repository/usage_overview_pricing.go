@@ -2,6 +2,7 @@ package repository
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -82,9 +83,8 @@ func loadUsageOverviewStatProjection(query *gorm.DB, filter dto.UsageQueryFilter
 	dimensionColumns := UsagePricingDimensionColumns(activeFields)
 	dimensionColumns = append([]string{"bucket_start"}, dimensionColumns...)
 	selectColumns := strings.Join(dimensionColumns, ", ") + ", " + usageOverviewStatProjectionAggregateColumns
-	query = query.
-		Select(selectColumns).
-		Where("bucket_start >= ? AND bucket_start < ?", timeutil.FormatStorageTime(start), timeutil.FormatStorageTime(end))
+	buckets := overviewBucketRead(start, end, grain)
+	query = buckets.query(query).Select(selectColumns)
 	if apiGroupKey := strings.TrimSpace(filter.APIGroupKey); apiGroupKey != "" {
 		query = query.Where("api_group_key = ?", apiGroupKey)
 	}
@@ -92,6 +92,12 @@ func loadUsageOverviewStatProjection(query *gorm.DB, filter dto.UsageQueryFilter
 	query = query.Order("bucket_start asc")
 	if err := query.Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("load usage overview %s projection: %w", grain, err)
+	}
+	if !buckets.stableOffset {
+		for index := range rows {
+			rows[index].BucketStart = buckets.displayStart(rows[index].BucketStart)
+		}
+		sort.SliceStable(rows, func(i, j int) bool { return rows[i].BucketStart.Before(rows[j].BucketStart) })
 	}
 	return rows, nil
 }
@@ -133,16 +139,14 @@ func loadUsageOverviewComparisonProjection(query *gorm.DB, filter dto.UsageQuery
 	if !containsUsageOverviewDimension(dimensions, "auth_index") {
 		dimensions = append(dimensions, "auth_index")
 	}
-	where := "bucket_start >= ? AND bucket_start < ?"
-	args := []any{timeutil.FormatStorageTime(start), timeutil.FormatStorageTime(end)}
-	if key := strings.TrimSpace(filter.APIGroupKey); key != "" {
-		where += " AND api_group_key = ?"
-		args = append(args, key)
-	}
+	buckets := overviewBucketRead(start, end, grain)
 	group := strings.Join(dimensions, ", ")
-	sql := fmt.Sprintf("SELECT %s, %s FROM %s WHERE %s GROUP BY %s ORDER BY model ASC, api_group_key ASC", strings.Join(dimensions, ", "), usageOverviewStatProjectionAggregateColumns, table, where, group)
+	query = buckets.query(query.Table(table)).Select(group + ", " + usageOverviewStatProjectionAggregateColumns)
+	if key := strings.TrimSpace(filter.APIGroupKey); key != "" {
+		query = query.Where("api_group_key = ?", key)
+	}
 	rows := make([]usageOverviewComparisonProjection, 0)
-	if err := query.Raw(sql, args...).Scan(&rows).Error; err != nil {
+	if err := query.Group(group).Order("model ASC, api_group_key ASC").Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("load usage overview %s comparison projection: %w", grain, err)
 	}
 	return rows, nil
@@ -170,8 +174,8 @@ func applyUsageOverviewStatToOverviewWithCost(overview *dto.UsageOverviewRecord,
 	rowCost := result.Cost.TotalCostUSD
 	applyUsageOverviewStatToSummary(overview, row.InputTokens, row.CacheReadTokens, row.CacheCreationTokens, row.ReasoningTokens, rowCost)
 
-	bucketKey, bucketMinutes := usageOverviewBucket(timeutil.NormalizeStorageTime(row.BucketStart), bucketByDay)
-	applyUsageOverviewStatToSeries(&overview.Series, row.RequestCount, row.InputTokens, row.CacheReadTokens, row.TotalTokens, rowCost, bucketKey, bucketMinutes)
+	bucketKey := usageOverviewBucket(timeutil.NormalizeStorageTime(row.BucketStart), bucketByDay)
+	applyUsageOverviewStatToSeries(&overview.Series, row.RequestCount, row.InputTokens, row.CacheReadTokens, row.TotalTokens, rowCost, bucketKey)
 }
 
 func calculateUsageOverviewProjectionCost(costResolver pricing.Resolver, row usageOverviewStatProjection) pricing.CostResult {

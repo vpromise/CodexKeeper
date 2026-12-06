@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -114,6 +115,9 @@ func buildPricingCatalogIndex(entries []pricingmetadata.Entry) pricingCatalogInd
 		normalized: make(map[string][]pricingmetadata.Entry, len(entries)*3),
 	}
 	for _, entry := range entries {
+		if pricingProviderRank(entry.ProviderID) == 100 {
+			continue
+		}
 		model := entry.Model
 		if strings.TrimSpace(model.ID) == "" && strings.TrimSpace(model.Name) == "" {
 			continue
@@ -149,9 +153,14 @@ func matchPricingCatalogCandidates(model string, index pricingCatalogIndex) []pr
 		return nil
 	}
 
+	official := officialPricingProvidersByFamily(pricingModelFamily(model))
 	var candidates []pricingSyncCandidate
 	add := func(entries []pricingmetadata.Entry, matchType string, score int) {
 		for _, entry := range entries {
+			provider := strings.ToLower(strings.TrimSpace(entry.ProviderID))
+			if len(official) > 0 && !slices.Contains(official, provider) && !isAggregatorPricingProvider(provider) {
+				continue
+			}
 			candidates = append(candidates, pricingSyncCandidate{
 				entry:         entry,
 				matchType:     matchType,
@@ -213,17 +222,16 @@ func sortedUniquePricingCandidates(model string, candidates []pricingSyncCandida
 }
 
 func pricingCandidateLess(model string, left, right pricingSyncCandidate) bool {
-	leftPlanZero := isPlanZeroPricingCandidate(left)
-	rightPlanZero := isPlanZeroPricingCandidate(right)
-	if leftPlanZero != rightPlanZero {
-		return !leftPlanZero
-	}
 	leftRank := pricingProviderRankForModel(model, left.entry.ProviderID)
 	rightRank := pricingProviderRankForModel(model, right.entry.ProviderID)
-	// 已匹配到模型时，官方及既有首选供应商优先于名称格式分数；套餐零价仍后置。
-	// 没有可用首选价格时，第三方候选继续按匹配精度和既有顺序兜底。
+	// 家族原厂／官方云优先。其他可信来源中，聚合报价只作最后兜底。
 	if leftRank != rightRank && (leftRank < 100 || rightRank < 100) {
 		return leftRank < rightRank
+	}
+	leftAggregator := isAggregatorPricingProvider(left.entry.ProviderID)
+	rightAggregator := isAggregatorPricingProvider(right.entry.ProviderID)
+	if leftAggregator != rightAggregator {
+		return !leftAggregator
 	}
 	if left.score != right.score {
 		return left.score > right.score
@@ -258,18 +266,13 @@ func isDeprecatedPricingModel(model pricingmetadata.Model) bool {
 	return strings.EqualFold(strings.TrimSpace(model.Status), "deprecated")
 }
 
-func isPlanZeroPricingCandidate(candidate pricingSyncCandidate) bool {
-	if !isPlanPricingProvider(candidate.entry.ProviderID) {
+func isAggregatorPricingProvider(providerID string) bool {
+	switch strings.ToLower(strings.TrimSpace(providerID)) {
+	case "openrouter", "vercel":
+		return true
+	default:
 		return false
 	}
-	input := candidate.entry.Model.Cost.Input
-	output := candidate.entry.Model.Cost.Output
-	return input != nil && output != nil && *input == 0 && *output == 0
-}
-
-func isPlanPricingProvider(providerID string) bool {
-	provider := strings.ToLower(strings.TrimSpace(providerID))
-	return strings.Contains(provider, "coding-plan") || strings.Contains(provider, "token-plan")
 }
 
 func pricingProviderRankForModel(model string, providerID string) int {
@@ -289,7 +292,7 @@ func pricingModelFamily(model string) string {
 	identity := strings.ToLower(stripPricingModelPrefix(model))
 	normalized := normalizePricingModelKey(strings.TrimPrefix(identity, "ft:"))
 	switch {
-	case strings.HasPrefix(normalized, "codex") || strings.HasPrefix(normalized, "gpt") || strings.HasPrefix(normalized, "chatgpt") || strings.HasPrefix(normalized, "o1") || strings.HasPrefix(normalized, "o3") || strings.HasPrefix(normalized, "o4"):
+	case strings.HasPrefix(normalized, "computerusepreview") || strings.HasPrefix(normalized, "codex") || strings.HasPrefix(normalized, "gpt") || strings.HasPrefix(normalized, "chatgpt") || strings.HasPrefix(normalized, "o1") || strings.HasPrefix(normalized, "o3") || strings.HasPrefix(normalized, "o4"):
 		return "openai"
 	case strings.HasPrefix(normalized, "claude"):
 		return "anthropic"
@@ -301,9 +304,9 @@ func pricingModelFamily(model string) string {
 func officialPricingProvidersByFamily(family string) []string {
 	switch family {
 	case "openai":
-		return []string{"openai"}
+		return []string{"openai", "azure", "azure-cognitive-services", "azure-ai"}
 	case "anthropic":
-		return []string{"anthropic"}
+		return []string{"anthropic", "google-vertex-anthropic", "amazon-bedrock", "amazon-bedrock-mantle"}
 	default:
 		return nil
 	}
@@ -315,6 +318,17 @@ func pricingProviderRank(providerID string) int {
 		return 0
 	case "anthropic":
 		return 1
+	case "deepseek", "google", "alibaba", "alibaba-cn", "aliyun-bailian", "zai", "zhipuai", "xai",
+		"minimax", "minimax-cn", "xiaomi", "moonshotai", "moonshotai-cn", "volcengine", "byteplus",
+		"doubao", "mistral", "cohere", "meta", "llama":
+		return 2
+	case "azure", "azure-cognitive-services", "azure-ai", "google-vertex", "google-vertex-anthropic",
+		"amazon-bedrock", "amazon-bedrock-mantle":
+		return 3
+	case "openrouter":
+		return 4
+	case "vercel":
+		return 5
 	default:
 		return 100
 	}
