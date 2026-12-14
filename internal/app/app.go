@@ -12,6 +12,7 @@ import (
 
 	"cpa-usage-keeper/internal/api"
 	"cpa-usage-keeper/internal/auth"
+	"cpa-usage-keeper/internal/board"
 	"cpa-usage-keeper/internal/config"
 	"cpa-usage-keeper/internal/cpa"
 	"cpa-usage-keeper/internal/logging"
@@ -418,6 +419,11 @@ func (a *App) Run() error {
 
 	ctx := a.startBackgroundContext()
 	defer a.stopBackgroundTasks()
+	if a.Config.CustomerBoardDir != "" {
+		a.startBackgroundTask(func() {
+			board.Run(ctx, a.DB, a.RecentUsageCache, a.Config.CustomerBoardDir, a.Config.CustomerBoardSites)
+		})
+	}
 	if a.RedisIngest != nil {
 		a.startBackgroundTask(func() {
 			if err := a.RedisIngest.Run(ctx); err != nil {

@@ -35,6 +35,9 @@ type UsageIdentity struct {
 	ActiveStart *time.Time `gorm:"serializer:storageTime"`
 	ActiveUntil *time.Time `gorm:"serializer:storageTime"`
 	PlanType    *string
+	// Only plans observed by Keeper during explicit Claude quota checks.
+	ObservedPlan     *string
+	PlanObservedAtNS *int64
 
 	TotalRequests   int64
 	SuccessCount    int64

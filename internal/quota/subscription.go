@@ -34,9 +34,19 @@ func NormalizeSubscription(output ProviderOutput) *SubscriptionInfo {
 	return subscription
 }
 
-// ResolveIdentitySubscription 只发布明确属于 Codex Auth File 的内部套餐 metadata。
+// ResolveIdentitySubscription keeps observed Claude plans separate from Codex ID tokens.
 func ResolveIdentitySubscription(identity entities.UsageIdentity) *SubscriptionInfo {
 	if identity.AuthType != entities.UsageIdentityAuthTypeAuthFile {
+		return nil
+	}
+	if normalizeIdentityType(identity.Type) == "claude" {
+		if identity.ObservedPlan == nil || identity.PlanObservedAtNS == nil || identity.IsDeleted {
+			return nil
+		}
+		switch *identity.ObservedPlan {
+		case "free", "pro", "team", "max", "max-5x", "max-20x":
+			return newClaudeSubscription(*identity.ObservedPlan)
+		}
 		return nil
 	}
 	if normalizeIdentityType(identity.Type) != "codex" && normalizeIdentityType(identity.Provider) != "codex" {

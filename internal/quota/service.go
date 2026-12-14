@@ -383,7 +383,19 @@ func (s *Service) check(ctx context.Context, request CheckRequest, beforeSubscri
 	if result, ok := providerOutput.Result.(ClaudeResult); ok && result.Usage != nil {
 		response.ClaudeResetGrants = result.Usage.ResetGrants
 	}
-	// 实时结果没有套餐时仅允许回退当前 Identity metadata；现在只有 Codex 具备该来源。
+	// Passive header observations must not overwrite or re-date the last official profile.
+	if sub := response.Subscription; sub != nil && sub.Provider == "claude" && normalizeIdentityType(identity.Type) == "claude" {
+		switch request.Source {
+		case RefreshSourceManual, RefreshSourceScheduled, RefreshSourceInspection:
+			observedAt := providerOutput.ObservedAt
+			if observedAt.IsZero() {
+				observedAt = time.Now()
+			}
+			if err := repository.SaveObservedClaudePlan(ctx, s.db, identity, sub.Plan, observedAt); err != nil {
+				logrus.WithError(err).Warn("could not save Claude subscription observation")
+			}
+		}
+	}
 	if response.Subscription == nil {
 		response.Subscription = ResolveIdentitySubscription(identity)
 	}

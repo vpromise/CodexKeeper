@@ -105,7 +105,7 @@ const (
 	UsageIdentityPageSortLastUsedAt    = "last_used_at"
 )
 
-const usageIdentityReadColumns = "id, name, alias, auth_type, auth_type_name, identity, type, provider, lookup_key, prefix, base_url, file_name, file_path, priority, disabled, note, account_id, project_id, xai_user_id, active_start, active_until, plan_type, total_requests, success_count, failure_count, input_tokens, output_tokens, reasoning_tokens, cached_tokens, cache_read_tokens, total_tokens, last_aggregated_usage_event_id, first_used_at, last_used_at, stats_updated_at, is_deleted, created_at, updated_at, deleted_at, stats_reset_at, reset_total_requests, reset_success_count, reset_failure_count, reset_input_tokens, reset_cache_read_tokens, reset_total_tokens"
+const usageIdentityReadColumns = "id, name, alias, auth_type, auth_type_name, identity, type, provider, lookup_key, prefix, base_url, file_name, file_path, priority, disabled, note, account_id, project_id, xai_user_id, active_start, active_until, plan_type, observed_plan, plan_observed_at_ns, total_requests, success_count, failure_count, input_tokens, output_tokens, reasoning_tokens, cached_tokens, cache_read_tokens, total_tokens, last_aggregated_usage_event_id, first_used_at, last_used_at, stats_updated_at, is_deleted, created_at, updated_at, deleted_at, stats_reset_at, reset_total_requests, reset_success_count, reset_failure_count, reset_input_tokens, reset_cache_read_tokens, reset_total_tokens"
 
 const usageIdentityAggregationColumns = "id, auth_type, identity, total_requests, success_count, failure_count, input_tokens, output_tokens, reasoning_tokens, cached_tokens, cache_read_tokens, total_tokens, last_aggregated_usage_event_id, first_used_at, last_used_at"
 
@@ -613,6 +613,7 @@ func normalizeUsageIdentities(identities []entities.UsageIdentity, authType enti
 		identity.ID = 0
 		// alias 是 Keeper-only 展示覆盖，不参与 CPA 同步输入。
 		identity.Alias = nil
+		identity.ObservedPlan, identity.PlanObservedAtNS = nil, nil
 		identity.AuthType = authType
 		identity.Identity = authIndex
 		identity.Name = strings.TrimSpace(identity.Name)
@@ -819,6 +820,12 @@ func markStaleUsageIdentityRowsDeleted(tx *gorm.DB, staleIDs []int64, now time.T
 // usageIdentityMetadataDiff 只比较 CPA 负责的字段，保留本地 alias、统计、游标和创建时间。
 func usageIdentityMetadataDiff(existing, incoming entities.UsageIdentity) map[string]any {
 	fields := make(map[string]any)
+	// An auth index can be reused when a credential file is replaced.
+	if existing.IsDeleted || existing.Name != incoming.Name || existing.Type != incoming.Type ||
+		existing.Provider != incoming.Provider || !optionalEqual(existing.AccountID, incoming.AccountID) ||
+		!optionalEqual(existing.FileName, incoming.FileName) {
+		fields["observed_plan"], fields["plan_observed_at_ns"] = nil, nil
+	}
 	if existing.Name != incoming.Name {
 		fields["name"] = incoming.Name
 	}
@@ -910,4 +917,17 @@ func UpdateCodexUsageIdentityActiveUntil(ctx context.Context, db *gorm.DB, ident
 	return db.WithContext(ctx).Model(&entities.UsageIdentity{}).
 		Where("id = ? AND auth_type = ? AND identity = ? AND account_id = ? AND LOWER(TRIM(type)) = ? AND is_deleted = ?", identity.ID, entities.UsageIdentityAuthTypeAuthFile, identity.Identity, *identity.AccountID, "codex", false).
 		Update("active_until", timeutil.FormatStorageTime(activeUntil)).Error
+}
+
+// SaveObservedClaudePlan ignores late responses for replaced accounts and older observations.
+func SaveObservedClaudePlan(ctx context.Context, db *gorm.DB, row entities.UsageIdentity, plan string, observedAt time.Time) error {
+	if row.AuthType != entities.UsageIdentityAuthTypeAuthFile || !strings.EqualFold(strings.TrimSpace(row.Type), "claude") || observedAt.IsZero() || plan == "" {
+		return nil
+	}
+	ns := observedAt.UnixNano()
+	return db.WithContext(ctx).Model(&entities.UsageIdentity{}).
+		Where("id = ? AND auth_type = ? AND identity = ? AND is_deleted = ?", row.ID, row.AuthType, row.Identity, false).
+		Where("name = ? AND type = ? AND provider = ? AND account_id IS ? AND file_name IS ?", row.Name, row.Type, row.Provider, row.AccountID, row.FileName).
+		Where("plan_observed_at_ns IS NULL OR plan_observed_at_ns < ?", ns).
+		UpdateColumns(map[string]any{"observed_plan": plan, "plan_observed_at_ns": ns}).Error
 }

@@ -13,6 +13,7 @@ import (
 )
 
 var configEnvKeys = []string{
+	"CUSTOMER_BOARD_DIR", "CUSTOMER_BOARD_SITES",
 	"APP_HOST", "APP_PORT", "APP_BASE_PATH", "CPA_PUBLIC_URL", "WORK_DIR", "CPA_BASE_URL", "CPA_MANAGEMENT_KEY", "POLL_INTERVAL",
 	"USAGE_SYNC_MODE", "REDIS_QUEUE_ADDR", "REDIS_QUEUE_TLS", "REDIS_QUEUE_BATCH_SIZE", "REDIS_QUEUE_RETRY_INTERVAL",
 	"SQLITE_PATH", "BACKUP_ENABLED", "BACKUP_DIR", "BACKUP_INTERVAL", "BACKUP_RETENTION_DAYS",
@@ -362,5 +363,32 @@ func TestHideAPIKeyPlaintextConfiguration(t *testing.T) {
 				t.Fatalf("HideAPIKeyPlaintext=%v want %v", cfg.HideAPIKeyPlaintext, test.want)
 			}
 		})
+	}
+}
+
+func TestBoardRequiresOptInAndOnlyLinksHTTPSOrigins(t *testing.T) {
+	withIsolatedEnvFiles(t)
+	t.Setenv("CPA_BASE_URL", "http://127.0.0.1:8317")
+	t.Setenv("CPA_MANAGEMENT_KEY", "dummy")
+	cfg, err := LoadFromEnv()
+	if err != nil || cfg.CustomerBoardDir != "" {
+		t.Fatalf("board default: %v", err)
+	}
+	t.Setenv("CUSTOMER_BOARD_DIR", "relative")
+	if _, err := LoadFromEnv(); err == nil {
+		t.Fatal("accepted relative directory")
+	}
+	dir := t.TempDir()
+	t.Setenv("CUSTOMER_BOARD_DIR", dir)
+	for _, site := range []string{"https://user@example.org", "https://node.example.org/?key=test", "http://node.example.org", "https://node.example.org/admin", "https://node.example.org#token", "javascript:alert(1)"} {
+		t.Setenv("CUSTOMER_BOARD_SITES", site)
+		if _, err := LoadFromEnv(); err == nil {
+			t.Fatalf("accepted invalid site: %q", site)
+		}
+	}
+	t.Setenv("CUSTOMER_BOARD_SITES", "https://one.example.org/ https://two.example.org")
+	cfg, err = LoadFromEnv()
+	if err != nil || cfg.CustomerBoardDir != dir || len(cfg.CustomerBoardSites) != 2 || cfg.CustomerBoardSites[0] != "https://one.example.org" {
+		t.Fatalf("valid board config: %v", err)
 	}
 }

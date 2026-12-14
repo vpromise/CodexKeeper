@@ -23,6 +23,32 @@ This fork reads the current CodexProxy management protocol. It does not add a
 module to CodexProxy. Pricing catalogs remain generic data sources; only native
 OpenAI/Anthropic model families have special price-selection rules.
 
+## Independent read-only customer board
+
+Set `CUSTOMER_BOARD_DIR` to an existing, dedicated absolute directory to generate
+`keeper-status.html` every 30 seconds. The default is off. On Unix the output is
+0640. Give the static reader group read access through a dedicated setgid folder.
+An optional `CUSTOMER_BOARD_SITES` list of space-separated HTTPS origins adds
+visible navigation links. A link is followed only on click.
+
+Serve that single file on a separate HTTPS site with its own access controls
+and `Cache-Control: private, no-store`. Deny other paths. Keep admin credentials,
+the management site, exports and the data directory private. Failed refreshes
+leave the last good file with its generation time. When retiring the board,
+remove the site and the published file as well as disabling generation.
+
+Every reader sees the same node-wide totals, including shared usage. Use a
+different solution when readers must be isolated by customer or channel.
+Active native accounts have local numbers, last known plans, a five-hour
+activity view with ten-minute buckets, success rates and lifetime tokens.
+No account emails, aliases, keys, file names or request records are rendered.
+No extra collector, customer API, new login role or cross-node sync is needed.
+
+Selected [v2.2.2 changes](https://github.com/Willxup/cpa-usage-keeper/releases/tag/v2.2.2)
+improve Escape handling and modal focus. Two nullable identity columns keep
+the latest Claude plan from existing active checks. This is a last observation,
+not proof of entitlement. No additional calls are scheduled.
+
 ## Connect to CodexProxy with Docker
 
 Use one Keeper collector per CPA instance. Enable `usage-statistics-enabled: true`

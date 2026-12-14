@@ -221,8 +221,13 @@ export function Modal({
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const focusTimer = window.setTimeout(() => {
-      // 表单校验或用户已把焦点放进弹窗时，延迟的初始聚焦不能再覆盖它。
-      if (modalRef.current?.contains(document.activeElement)) return;
+      // A touch select renders its search field in a portal. Only respect a
+      // portal controlled by this dialog, never a dropdown behind it.
+      const active = document.activeElement;
+      if (modalRef.current?.contains(active)) return;
+      const listID = active?.getAttribute('role') === 'combobox' && active.getAttribute('aria-controls');
+      if (listID && Array.from(modalRef.current?.querySelectorAll('[aria-controls]') ?? [])
+        .some((el) => el.getAttribute('aria-controls') === listID)) return;
       const firstFocusable = getFocusableElements()[0];
       (firstFocusable ?? closeButtonRef.current ?? modalRef.current)?.focus();
     }, 0);
@@ -263,6 +268,13 @@ export function Modal({
       const firstElement = focusableElements[0];
       const lastElement = focusableElements[focusableElements.length - 1];
       const activeElement = document.activeElement as HTMLElement | null;
+
+      // 提交中的按钮变为禁用会让焦点掉到页面空白处；此时 Tab 拉回弹窗，避免进入背后的页面。
+      if (!activeElement || activeElement === document.body) {
+        event.preventDefault();
+        (event.shiftKey ? lastElement : firstElement).focus();
+        return;
+      }
 
       if (event.shiftKey) {
         if (activeElement === firstElement || activeElement === modalRef.current) {

@@ -97,6 +97,7 @@ const (
 	migrationNormalizeUsageEventParentSessionNull   = "20260922_normalize_usage_event_parent_session_null"
 	// migrationLimitLatencySamplePoints 缩小已保存散点，事务前必须备份旧 BLOB。
 	migrationLimitLatencySamplePoints = "20260925_limit_latency_sample_points"
+	migrationObservedClaudePlan       = "20261211_observed_claude_plan"
 )
 
 type schemaMigration struct {
@@ -246,6 +247,7 @@ func orderedMigrations() []databaseMigration {
 		{version: migrationAddUsageEventStreamStatusCode, run: addUsageEventStreamStatusCodeMigration},
 		{version: migrationNormalizeUsageEventParentSessionNull, run: normalizeUsageEventParentSessionNullMigration},
 		{version: migrationLimitLatencySamplePoints, run: limitLatencySamplePointsMigration, destructive: true},
+		{version: migrationObservedClaudePlan, run: addObservedClaudePlan},
 	}
 }
 

@@ -549,18 +549,6 @@ export function CredentialRequestEventsList({
     showTooltipOnFocus,
     showTooltipOnMouseEnter,
   ])
-  const tooltipVisible = tooltip !== null
-
-  useEffect(() => {
-    if (!tooltipVisible) return
-    const handleTooltipEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || !dismissTooltip()) return
-      event.preventDefault()
-      event.stopPropagation()
-    }
-    document.addEventListener('keydown', handleTooltipEscape, true)
-    return () => document.removeEventListener('keydown', handleTooltipEscape, true)
-  }, [dismissTooltip, tooltipVisible])
 
   const rows = useMemo(() => events.map((event, index) => buildRow(event, index, t)), [events, t])
   const virtualizeRows = rows.length >= VIRTUALIZATION_THRESHOLD

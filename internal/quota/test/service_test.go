@@ -182,3 +182,61 @@ func seedUsageIdentity(t *testing.T, db *gorm.DB, identity entities.UsageIdentit
 		t.Fatalf("seed usage identity: %v", err)
 	}
 }
+
+func TestClaudePlanSurvivesMetadataSyncWithoutCrossingAccounts(t *testing.T) {
+	db := openQuotaTestDB(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+	identity := entities.UsageIdentity{AuthType: entities.UsageIdentityAuthTypeAuthFile, Identity: "shared-index", Name: "first", Provider: "claude", Type: "claude"}
+	seedUsageIdentity(t, db, identity)
+	handler := &recordingProviderHandler{output: quota.ProviderOutput{Provider: "claude", ObservedAt: now, Result: quota.ClaudeResult{Profile: &quota.ClaudeProfileResponse{Account: &quota.ClaudeProfileAccount{HasClaudeMax: new(true)}, Organization: &quota.ClaudeProfileOrganization{RateLimitTier: "default_claude_max_20x"}}}}}
+	svc := newQuotaServiceWithRegistry(t, db, quota.NewProviderRegistry(map[string]quota.ProviderHandler{"claude": handler}))
+	refresh := func(src quota.RefreshSource) {
+		t.Helper()
+		if _, err := svc.Check(ctx, quota.CheckRequest{AuthIndex: identity.Identity, Source: src}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sync := func() {
+		t.Helper()
+		if err := repository.ReplaceUsageIdentitiesForAuthType(ctx, db, []entities.UsageIdentity{identity}, identity.AuthType, now.Add(time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(want string) {
+		t.Helper()
+		row, err := repository.GetActiveAuthFileUsageIdentityByAuthIndex(ctx, db, identity.Identity)
+		if err != nil {
+			t.Fatal(err)
+		}
+		plan := quota.ResolveIdentitySubscription(row)
+		if want == "" && plan != nil || want != "" && (plan == nil || plan.Provider != "claude" || plan.Plan != want) {
+			t.Fatalf("stored plan: %+v, want %q", plan, want)
+		}
+	}
+	refresh(quota.RefreshSourceCacheBackfill)
+	check("")
+	refresh(quota.RefreshSourceManual)
+	sync()
+	check("max-20x")
+	handler.output.ObservedAt = now.Add(-time.Minute)
+	handler.output.Result = quota.ClaudeResult{Profile: &quota.ClaudeProfileResponse{Account: &quota.ClaudeProfileAccount{HasClaudePro: new(true)}}}
+	refresh(quota.RefreshSourceScheduled)
+	check("max-20x")
+	handler.output.ObservedAt = now.Add(time.Minute)
+	refresh(quota.RefreshSourceInspection)
+	check("pro")
+	handler.output.Result = quota.ClaudeResult{}
+	refresh(quota.RefreshSourceScheduled)
+	check("pro")
+	old, err := repository.GetActiveAuthFileUsageIdentityByAuthIndex(ctx, db, identity.Identity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	identity.Name = "replacement"
+	sync()
+	if err := repository.SaveObservedClaudePlan(ctx, db, old, "max", now.Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	check("")
+}

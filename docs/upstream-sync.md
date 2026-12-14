@@ -6,6 +6,17 @@
 
 | 项目 | 已核实状态 |
 | --- | --- |
+| 审查运行时间（工具记录） | 2026-12-14T12:33:42+08:00 |
+| 分支与候选基线 | vpromise/CodexKeeper main，`48adf65b55508ea5ee9a19397f88e570c731e7ac`，隔离工作树 |
+| 正式发布 | [v2.2.2](https://github.com/Willxup/cpa-usage-keeper/releases/tag/v2.2.2) 直接解析为 `b835dc560e3229ae7718e45231f6a900cbb30e15`，选择性移植 |
+| 已审查主分支 | [fddb43f1](https://github.com/Willxup/cpa-usage-keeper/commit/fddb43f1648e8a2383cd19f44f6526fa60ebff1b) |
+| 新增范围 | [从上次检查点到 main](https://github.com/Willxup/cpa-usage-keeper/compare/f47829741d6a3b65a95eeab8b4cf257a4614cb8b...fddb43f1648e8a2383cd19f44f6526fa60ebff1b) 共 138 个提交，315 个差异文件。正式版新增 122 个提交，另有上次已看过、现已发布的 #755 两个提交。未发布 16 个提交 |
+| 结果 | 适配 #755、#757、#764 的部分改动。新增可选的本机脱敏快照。原有 13 个决定按上次复评结论执行，本轮无新增待决上游选择 |
+
+## 上轮检查点存档
+
+| 项目 | 已核实状态 |
+| --- | --- |
 | 本次检查时间 | 2026-12-06 05:13:11 +08:00 |
 | 发布目标 | https://github.com/vpromise/CodexKeeper 的 main，origin fetch/push 均为此地址 |
 | 本次隔离候选基线 | `b951d7374a51acf9de54fd66e2e72aa28b2c1e9b`；开始时本地／远端 main 相同、clean，无无关本地提交 |
@@ -760,3 +771,36 @@ skill 明确要求 **“Do not interpret silence, a previous explanation, or an 
 - 实际 Vite 产物先于 Go 测试生成并嵌入服务端，CGO 构建及 `--version` 通过。使用 Go 1.27.4、Apple clang 21、Node 26.14.0、npm 11.21.3。SQLite 回归使用临时数据库、独立预置的旧汇总行和模拟价格目录。覆盖 UTC 亚秒开闭边界、上海校验、重复整点、跳过午夜、半小时切换、冷启动／增量缓存与按当前价读取。使用历史上已发生的哈瓦那重复午夜验证规则，避免将操作系统时区数据库中会更新的预测写成永久测试事实。
 - 在真实 Chrome 中加载生产构建，所有 API 使用合成数据。1280 像素浅色和 320 像素深色均验证同查询刷新保留原图表、切 Key 后先隐藏旧值再显示新值，以及回拨区间两端的偏移。没有连接生产服务，未进行 Linux／Windows 运行时、Docker、WebKit 和真实触屏验收。
 - 已验证源码、测试、构建输入及图标共 1094 个，SHA-256 汇总为 `0235cd4f667b2c0c82beafcf0fb819a1670763a36f761cf782aa6115545fcda1`。五个嵌入文件的汇总为 `bc1097b4cbb81f72faca0d41914003f573307d7a88a132a39f11a36213242458`。CGO 验证二进制为 `46c697222aefed102df666ff49c7a91dc88b8ef3f70a6fcf03f70aafa32d5fff`。逐路径哈希、测试日志及推送后的精确提交与 CI 回执留在本次运行记录。
+
+
+## v2.2.2 选择性同步与本地客户看板
+
+通过 GitHub Releases、独立 ref 抓取和提交对象核对主线，v2.2.1 到 v2.2.2 之间无其他稳定版。检查以主线合并结果分组，组内含中间修正和合并提交。表内每个链接指向该组最终上游提交。旧 #745 的容器工具链升级仍需在可运行 Docker 的环境验证，未改依赖。
+
+| 上游提交 | 提交数 | 本地选择和依据 |
+| --- | ---: | --- |
+| [#755 · f4782974](https://github.com/Willxup/cpa-usage-keeper/commit/f47829741d6a3b65a95eeab8b4cf257a4614cb8b) | 2 | 部分移植。将 Escape 的捕获与清理放入现有 usePortalTooltip。悬停提示先关闭，第二次 Escape 才传给抽屉。保留本地交互，不引入缺失的额度组件。 |
+| [#756 · 14f7caea](https://github.com/Willxup/cpa-usage-keeper/commit/14f7caea27a0339d1cf9cc1ba86d86143c52b81c) | 3 | 排除。工作流改名和上游发布任务引用需要一起改动，本项目沿用现有 CI 与标签发布策略。 |
+| [#757 · 8eef705f](https://github.com/Willxup/cpa-usage-keeper/commit/8eef705fdb48c5074ad12748ab7a263ffbf29cdf) | 8 | 部分移植 9e135def。Tab 和 Shift+Tab 从页面空白位置返回最上层弹窗。用本地 aria-controls 核实移动搜索框的归属。未改变选择器布局。CSV/XLSX 导入需要历史写入和持久价格，本项目不支持。保留 554ff376 之前明确测试的按聚合重置口径。5e82200a 的额外追踪和别名列不放入客户视图，管理员导出沿用既有字段。 |
+| [#758 · ffc50c13](https://github.com/Willxup/cpa-usage-keeper/commit/ffc50c13a04995e85d7e502b359692309303ea3c) | 52 | 排除。演示传输、排行、模拟用户和 Pages 发布独立于真实采集。只读页面从本机已有统计生成，不加载演示服务。 |
+| [#759 · 65b02bd6](https://github.com/Willxup/cpa-usage-keeper/commit/65b02bd651a8e957a512bc8d2215711841e65357) | 26 | 技术延期。已核对支持的代理生产者只向 tokens 写出总 cache_creation_tokens，缺少 5m、1h、30m、12h 分档。现有按读时价格估算不使用上游历史成本回填。等生产者具备可信拆分、定价与迁移口径明确后再评估。 |
+| [#762 · 9574bafb](https://github.com/Willxup/cpa-usage-keeper/commit/9574bafbe80d36b49b54e5e293aa933129cadc8b) | 2 | 不引入新的 Codex 券选择协议。该功能需要额度列举、指定 ID 兑换、失效后的重选与确认联动。本轮保留管理员现有手动操作，客户页面无额度操作。 |
+| [#763 · 5f85ed07](https://github.com/Willxup/cpa-usage-keeper/commit/5f85ed07e0b9ecd4968584f5d250733d42623d01) | 23 | 排除本地账期、手动续期、自动顺延、撤销和排序。其维护日期无法证明订阅可用。4a2a9ab4 针对清除本地订阅后消失的抽屉编辑按钮，该入口在本地不存在。 |
+| [#764 · b835dc56](https://github.com/Willxup/cpa-usage-keeper/commit/b835dc560e3229ae7718e45231f6a900cbb30e15) | 8 | 部分移植 1674e2fd。仅为 Claude 保存最近一次主动检查所得的规范套餐和观测时间，保护迟到结果、换号、删除恢复和元数据同步。Codex 继续读取 ID token，保留原生套餐别名。排除依赖成本快照、周周期定价和套餐假设的回报率计算、历史重写、其他供应商与实验页面。 |
+| [#773 · 3b9fe1e8](https://github.com/Willxup/cpa-usage-keeper/commit/3b9fe1e862e467b21c8da01062e84203b3132fda) | 5 | 未发布。排除 OMC 能力发现、插件管理接口、ZCode 和相应配额迁移。本地只有原生两类凭据。 |
+| [#774 · 1785a02b](https://github.com/Willxup/cpa-usage-keeper/commit/1785a02b67e6d2b0e46e88c9c982495fb8bd02d9) | 3 | 未发布。WorkBuddy 企业和个人余额依赖 #773。排除。 |
+| [#775 · 18d6bfe1](https://github.com/Willxup/cpa-usage-keeper/commit/18d6bfe1d431e4a2c20694e092662e1fc0052d80) | 2 | 未发布。Qoder 额度池依赖 #773。排除。 |
+| [#776 · cb440410](https://github.com/Willxup/cpa-usage-keeper/commit/cb440410280da3a75432d610679dafabf54bf3a0) | 2 | 未发布。Trae 区域余额、货币和无限权益依赖 #773。排除。 |
+| [#777 · 83f31212](https://github.com/Willxup/cpa-usage-keeper/commit/83f31212cba49832e6eaf522e7c71089184699c2) | 2 | 未发布。Doubao Work 点数、卡片次数及估算标记依赖插件。排除。 |
+| [#778 · fddb43f1](https://github.com/Willxup/cpa-usage-keeper/commit/fddb43f1648e8a2383cd19f44f6526fa60ebff1b) | 2 | 未发布。OpenCode Zen Free 的独立类型、过滤器和跳过额度检查仅作用于该插件。排除。 |
+
+### 本地适配与验证
+
+- 客户看板默认关闭，开启后每 30 秒在独立目录原子替换单个 HTML 文件。数据库查询按列投影，模板仅接收编号、允许的套餐名、规范供应商和数值统计。使用现有 5 小时缓存，按身份类型和索引区分 OAuth 与 API Key。节点链接仅允许不带路径、查询和凭据的 HTTPS 域名。访问控制由独立静态站点提供。此功能不提供按客户的租户隔离，管理界面及原始导出仍属内部资料。
+- 迁移只增加两个可空列，未改变已有计量、归档、采集协议、重置和登录。临时 SQLite 旧表升级及重做保留数据。回退程序可忽略新增列，移除客户站点时需要另行撤下快照。无真实额度请求或重置。
+- 先重现悬停提示不能按 Escape 关闭、弹窗失焦后 Tab 逃逸和 Claude 套餐丢失。使用临时库验证换号期间的迟到结果、旧观测、无套餐返回、元数据刷新、同索引不同类型、闲置账号、取消写入、缺失健康缓存和敏感字段排除。
+- darwin/arm64，Go 1.27.4、Apple clang 21、CGO=1、Node 26.8.1、npm 11.19.0。`npm --prefix web ci`、`NODE_OPTIONS=--no-experimental-webstorage npm --prefix web run test`（161 文件，1,317 项）、`npm --prefix web run lint`、`npm --prefix web run typecheck`、`npm --prefix web run build` 均退出 0。锁文件未改，安装报告 21 条依赖审计提示。先构建真实 Vite 资产再验证嵌入。
+- `CGO_ENABLED=1 TZ=Asia/Shanghai go test -mod=readonly -count=1 -json ./cmd/... ./internal/...` 退出 0，2,603 项通过。原有 TestDedicatedErrorMaintenanceClosesStaleDailyFile 因无 /proc/self/fd 跳过。相同环境对 `./internal/repository/... ./internal/quota/... ./internal/board/... ./internal/config/... ./internal/app/...` 增加 `-race`，退出 0，1,207 项通过。`go build -mod=readonly -o <临时位置> ./cmd/server` 和 `--version` 退出 0。
+- 模拟管理端和 RESP 订阅在回环环境验证本机快照周期刷新、模拟调用、Token、子路径和未认证管理请求被拒绝。Chromium 合成样本验证 320、821、1240 像素和明暗主题，未连接外部站点。未在本机运行 Docker、其他系统或真实触屏验证。
+- 使用排序路径到 SHA-256 的紧凑 JSON 清单。1102 个源代码、测试和构建输入的汇总为 `205a300ee7a5e9fb903c833781d2ab4fc361211bdb46e7782d0473ee8c147038`。五个嵌入资产为 `4937c0c180ee1b5c95d943f84b5c8adbbc95aa7ae1ae0d58d757c64600e40c09`。验证程序为 `e8776c2a28f39d9bd93e0cae849cdcb0cfef64ba00b0022ce621c5954be96e6b`。
+- 以上为本地验证结果。正式推送、远端提交与对应 CI 状态以独立回读为准。未创建标签或 Release，未触发手工发布。

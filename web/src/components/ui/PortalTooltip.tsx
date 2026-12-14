@@ -124,6 +124,19 @@ export function usePortalTooltip() {
     return dismissed
   }, [])
 
+  // Handle hover-only tooltips before an enclosing dialog consumes Escape.
+  const visible = tooltip !== null
+  useEffect(() => {
+    if (!visible) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !dismiss()) return
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    document.addEventListener('keydown', onKeyDown, true)
+    return () => document.removeEventListener('keydown', onKeyDown, true)
+  }, [visible, dismiss])
+
   useEffect(() => {
     const repositionTooltip = () => {
       if (hoverTargetRef.current || focusTargetRef.current) {

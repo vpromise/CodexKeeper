@@ -58,3 +58,32 @@ describe('PortalTooltip positioning', () => {
     }
   });
 });
+
+it('dismisses a hover-only tooltip before Escape reaches the dialog', async () => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const parentKey = vi.fn();
+  document.addEventListener('keydown', parentKey);
+  try {
+    await act(async () => root.render(<TooltipHarness lines={['Health']} />));
+    const anchor = container.querySelector('button')!;
+    act(() => { anchor.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); });
+    const press = () => {
+      const key = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      act(() => { document.body.dispatchEvent(key); });
+      return key.defaultPrevented;
+    };
+    expect(document.body.querySelector('[role="tooltip"]')).not.toBeNull();
+    expect(press()).toBe(true);
+    expect(document.body.querySelector('[role="tooltip"]')).toBeNull();
+    expect(parentKey).not.toHaveBeenCalled();
+    expect(press()).toBe(false);
+    expect(parentKey).toHaveBeenCalledTimes(1);
+  } finally {
+    document.removeEventListener('keydown', parentKey);
+    await act(async () => root.unmount());
+    container.remove();
+  }
+});
