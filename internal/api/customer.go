@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/subtle"
-	"encoding/json"
 	"fmt"
 	"io/fs"
 	"net/http"
@@ -35,9 +34,11 @@ type customerDashboard struct {
 }
 
 // NewCustomerRouter serves only the separate loopback listener. The gateway
-// authenticates readers and replaces the private header on every request.
-func NewCustomerRouter(assets fs.FS, token string, sites []string, usage service.UsageProvider, identities service.UsageIdentityProvider, quotas customerQuota, status StatusProvider) *gin.Engine {
+// authenticates the transport. Reader sessions are checked independently.
+func NewCustomerRouter(assets fs.FS, token, passwordHash string, usage service.UsageProvider, identities service.UsageIdentityProvider, quotas customerQuota, status StatusProvider) *gin.Engine {
 	v := customerDashboard{usage, identities, quotas, []byte(token)}
+	viewer := newViewerAuth(passwordHash)
+	origin := http.NewCrossOriginProtection()
 	r := gin.New()
 	r.RedirectTrailingSlash = false
 	_ = r.SetTrustedProxies(nil)
@@ -48,7 +49,10 @@ func NewCustomerRouter(assets fs.FS, token string, sites []string, usage service
 			return
 		}
 		c.Request.Header.Del("X-Keeper-View")
-		c.Request.Header.Del("Cookie")
+		if err := origin.Check(c.Request); err != nil {
+			c.AbortWithStatus(http.StatusForbidden)
+			return
+		}
 		c.Request.Header.Del("Authorization")
 		c.Header("X-Content-Type-Options", "nosniff")
 		c.Header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
@@ -60,9 +64,7 @@ func NewCustomerRouter(assets fs.FS, token string, sites []string, usage service
 				c.Status(404)
 				return
 			}
-			nav, _ := json.Marshal(append([]string{}, sites...))
-			pre := append([]byte("<script>window.__KEEPER_VIEWER__="), nav...)
-			pre = append(pre, []byte(";</script></head>")...)
+			pre := []byte("<script>window.__KEEPER_VIEWER__=true;</script></head>")
 			c.Data(200, "text/html; charset=utf-8", bytes.Replace(html, []byte("</head>"), pre, 1))
 		}
 		for _, path := range []string{"/", "/overview", "/realtime", "/analysis", "/request-events", "/auth-files", "/ai-provider"} {
@@ -81,7 +83,10 @@ func NewCustomerRouter(assets fs.FS, token string, sites []string, usage service
 			return
 		}
 	})
-	api.GET("/auth/session", func(c *gin.Context) { c.JSON(200, gin.H{"authenticated": true, "role": "viewer"}) })
+	api.GET("/auth/session", viewer.session)
+	api.POST("/auth/login", viewer.login)
+	api.POST("/auth/logout", viewer.logout)
+	api.Use(viewer.require)
 	api.GET("/version", func(c *gin.Context) { x := buildVersionResponse(); x.UpdateCheckEnabled = false; c.JSON(200, x) })
 	api.GET("/status", func(c *gin.Context) {
 		x := statusResponse{Timezone: time.Local.String()}

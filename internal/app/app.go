@@ -297,7 +297,7 @@ func NewWithConfig(cfg config.Config) (*App, error) {
 
 	var customerRouter http.Handler
 	if cfg.CustomerViewPort != 0 {
-		customerRouter = api.NewCustomerRouter(webui.Static, cfg.CustomerViewToken, cfg.CustomerBoardSites, usageService, usageIdentityService, quotaService, backgroundPoller)
+		customerRouter = api.NewCustomerRouter(webui.Static, cfg.CustomerViewToken, cfg.CustomerViewPasswordHash, usageService, usageIdentityService, quotaService, backgroundPoller)
 	}
 	return &App{
 		CustomerRouter: customerRouter,

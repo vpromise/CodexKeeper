@@ -21,3 +21,12 @@ it('exposes all theme options in a labelled control', () => {
     expect(html).toContain(`usage_stats.theme_${theme}`);
   }
 });
+
+it('uses the single-password form with viewer copy on customer sites', () => {
+  const html = renderToStaticMarkup(<LoginPage viewer onPasswordSubmit={vi.fn()} />);
+  expect(html.match(/type="password"/g)).toHaveLength(1);
+  expect(html).toContain('auth.viewer_password_label');
+  expect(html).toContain('auth.viewer_submit');
+  expect(html).not.toContain('auth.password_label');
+  expect(html).not.toContain('auth.login_submit');
+});

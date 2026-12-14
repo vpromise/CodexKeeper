@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"golang.org/x/crypto/bcrypt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -136,14 +137,21 @@ func (v viewFixture) GetUsageOverviewComparisons(context.Context, dto.UsageFilte
 func TestCustomerDashboardBoundary(t *testing.T) {
 	f := viewFixture{}
 	token := strings.Repeat("b", 64)
-	r := NewCustomerRouter(fstest.MapFS{"index.html": {Data: []byte("<head></head>")}}, token, []string{"https://two.example.org"}, f, f, f, nil)
+	r := NewCustomerRouter(fstest.MapFS{"index.html": {Data: []byte("<head></head>")}}, token, testViewerHash(t), f, f, f, nil)
+	var cookie *http.Cookie
 	get := func(method, path, body, secret string, want int) string {
 		t.Helper()
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
 		req.Header.Set("X-Keeper-View", secret)
 		req.Header.Set("Content-Type", "application/json")
+		if cookie != nil {
+			req.AddCookie(cookie)
+		}
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, req)
+		if a := w.Result().Cookies(); len(a) > 0 {
+			cookie = a[0]
+		}
 		s := w.Body.String()
 		if w.Code != want {
 			t.Fatalf("%s %s: %d wanted %d", method, path, w.Code, want)
@@ -162,10 +170,16 @@ func TestCustomerDashboardBoundary(t *testing.T) {
 		}
 	}
 	const api = "/api/v1"
+	get("GET", api+"/usage/identities/page", "", token, 401)
+	get("POST", api+"/quota/cache", "{}", token, 401)
+	get("POST", api+"/auth/login", `{"password":"viewer-test-secret"}`, token, 204)
+	if cookie == nil {
+		t.Fatal("no viewer session")
+	}
 	for _, p := range []string{"/settings", "/keeper/", "/management.html", api + "/auth/sessions", api + "/usage/api-keys/settings", api + "/usage/events/export", api + "/usage/events/7/request-log", api + "/usage/identities/8", api + "/usage/identities/7/errors", api + "/quota/inspection", api + "/quota/reset-credits/account-7"} {
 		get("GET", p, "", token, 404)
 	}
-	for _, p := range []string{"/quota/refresh", "/quota/reset", "/quota/inspection", "/auth/login", "/usage/identities/7/stats/reset"} {
+	for _, p := range []string{"/quota/refresh", "/quota/reset", "/quota/inspection", "/usage/identities/7/stats/reset"} {
 		get("POST", api+p, "{}", token, 404)
 	}
 	get("PATCH", api+"/usage/identities/7", "{}", token, 404)
@@ -187,4 +201,84 @@ func TestCustomerDashboardBoundary(t *testing.T) {
 			t.Fatalf("missing %q", want)
 		}
 	}
+}
+
+func testViewerHash(t *testing.T) string {
+	t.Helper()
+	hash, err := bcrypt.GenerateFromPassword([]byte("viewer-test-secret"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(hash)
+}
+
+func TestViewerLoginBoundary(t *testing.T) {
+	token := strings.Repeat("c", 64)
+	hash := testViewerHash(t)
+	makeRouter := func() http.Handler { return NewCustomerRouter(nil, token, hash, nil, nil, nil, nil) }
+	r := makeRouter()
+	const login = `{"password":"viewer-test-secret"}`
+	do := func(path, body, origin, ip string, cookie *http.Cookie, code int) *http.Response {
+		t.Helper()
+		method := "GET"
+		if body != "" {
+			method = "POST"
+		}
+		req := httptest.NewRequest(method, "https://read.example.org/api/v1/"+path, strings.NewReader(body))
+		req.Header.Set("X-Keeper-View", token)
+		req.Header.Set("X-Keeper-Client", ip)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Origin", origin)
+		req.Header.Set("Authorization", "Basic Zm9vOmJhcg==")
+		if cookie != nil {
+			req.AddCookie(cookie)
+		}
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != code || w.Header().Get("WWW-Authenticate") != "" || !strings.Contains(w.Header().Get("Cache-Control"), "no-store") {
+			t.Fatalf("%s got %d, wanted %d or unsafe headers", path, w.Code, code)
+		}
+		if path == "auth/session" && !strings.Contains(w.Body.String(), `"authenticated":false`) {
+			t.Fatal("expected anonymous session")
+		}
+		return w.Result()
+	}
+	const valid = "https://read.example.org"
+	const other = "https://other.example.org"
+	const peer = "192.0.2.1"
+	do("auth/session", "", valid, peer, nil, 200)
+	do("auth/login", login, other, peer, nil, 403)
+	do("version", "", valid, peer, &http.Cookie{Name: viewerCookie, Value: "untrusted"}, 401)
+	for i := 0; i < 5; i++ {
+		do("auth/login", `{"password":"wrong"}`, valid, "192.0.2.2", nil, 401)
+	}
+	do("auth/login", login, valid, "192.0.2.2", nil, 429)
+	issue := func(prev *http.Cookie) *http.Cookie {
+		cookies := do("auth/login", login, valid, peer, prev, 204).Cookies()
+		if len(cookies) != 1 {
+			t.Fatal("expected a single cookie")
+		}
+		c := cookies[0]
+		if c.Name != viewerCookie || c.Value == "" || !c.HttpOnly || !c.Secure || c.Path != "/" || c.Domain != "" || c.SameSite != http.SameSiteLaxMode || c.MaxAge != 604800 {
+			t.Fatal("invalid session cookie")
+		}
+		return c
+	}
+	c := issue(nil)
+	do("version", "", valid, peer, c, 200)
+	do("auth/logout", "{}", other, peer, c, 403)
+	do("version", "", valid, peer, c, 200)
+	a := r
+	r = makeRouter()
+	do("version", "", valid, peer, c, 401)
+	r = a
+	newer := issue(c)
+	do("version", "", valid, peer, c, 401)
+	do("version", "", valid, peer, newer, 200)
+	cleared := do("auth/logout", "{}", valid, peer, newer, 204).Cookies()
+	if len(cleared) != 1 || cleared[0].MaxAge >= 0 {
+		t.Fatal("cookie not cleared")
+	}
+	do("version", "", valid, peer, newer, 401)
+	do("auth/session", "", valid, peer, newer, 200)
 }

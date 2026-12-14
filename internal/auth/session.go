@@ -211,8 +211,9 @@ func SessionTokenHash(token string) string {
 type Role string
 
 const (
-	RoleAdmin        Role = "admin"
-	RoleAPIKeyViewer Role = "api_key_viewer"
+	RoleCustomerViewer Role = "viewer"
+	RoleAdmin          Role = "admin"
+	RoleAPIKeyViewer   Role = "api_key_viewer"
 )
 
 type SessionSource string
@@ -311,6 +312,14 @@ func (m *SessionManager) CreateWithSource(source SessionSource) (string, time.Ti
 
 func (m *SessionManager) CreateWithSourceAndMetadata(source SessionSource, metadata SessionClientMetadata) (string, time.Time, error) {
 	return m.create(Session{Role: RoleAdmin, Source: NormalizeSessionSource(source)}, metadata)
+}
+
+// CreateCustomerViewer is only used by the dedicated, in-memory customer listener.
+func (m *SessionManager) CreateCustomerViewer() (string, time.Time, error) {
+	if m.store != nil {
+		return "", time.Time{}, fmt.Errorf("customer sessions require an isolated memory store")
+	}
+	return m.create(Session{Role: RoleCustomerViewer, Source: SessionSourceStandard}, SessionClientMetadata{})
 }
 
 func (m *SessionManager) CreateAPIKeyViewer(cpaAPIKeyID int64) (string, time.Time, error) {

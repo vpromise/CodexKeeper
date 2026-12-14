@@ -13,6 +13,14 @@
 | 新增范围 | [从上次检查点到 main](https://github.com/Willxup/cpa-usage-keeper/compare/f47829741d6a3b65a95eeab8b4cf257a4614cb8b...fddb43f1648e8a2383cd19f44f6526fa60ebff1b) 共 138 个提交，315 个差异文件。正式版新增 122 个提交，另有上次已看过、现已发布的 #755 两个提交。未发布 16 个提交 |
 | 结果 | 适配 #755、#757、#764 的部分改动。新增可选的本机脱敏快照。原有 13 个决定按上次复评结论执行，本轮无新增待决上游选择 |
 
+## 本地增量 · 只读站网页登录
+
+基于 `94db3d49` 复用原版密码表单，独立的客户会话支持退出和过期，移除交互只读站的跨站导航和域名数据。管理员会话与静态快照功能保持独立。上游审查边界未动。
+
+- Node 26.8.1、Go 1.27.4、macOS arm64、CGO 开启。`npm --prefix web run build`、`lint`、`typecheck` 及设置 `NODE_OPTIONS=--no-experimental-webstorage` 后的 1,319 项前端测试均通过。模拟服务配合浏览器验证了两种屏宽、错误密码、登录、六页只读访问、登出与旧会话失效。
+- `go test -mod=readonly -count=1 ./cmd/... ./internal/...` 通过 2,607 项，日志文件描述符测试依赖 Linux，在 macOS 跳过。auth、api、repository、quota、board、config、app 递归包组 `-race` 测试通过 1,675 项。
+- 沿用下文的清单口径。源码 SHA-256 为 `16116e02df4107a66ee22050698863e07e102e387586b2d1e649e6890eb4f747`，嵌入资源清单为 `5b67bad4952f3a63b2d83418fe0f6cc0bed5bec033dd06df9f218b384daacdb5`。
+
 ## 本地增量 · 交互只读站
 
 基于 `afe61e01` 复用原版界面，客户监听器单独注册只读查询，账号脱敏，额度只读缓存。原管理端和可选的静态快照保留。上游审查边界维持不变。

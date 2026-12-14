@@ -39,10 +39,11 @@ var (
 )
 
 type Config struct {
-	CustomerViewPort   int
-	CustomerViewToken  string `json:"-"`
-	CustomerBoardDir   string
-	CustomerBoardSites []string
+	CustomerViewPort         int
+	CustomerViewToken        string `json:"-"`
+	CustomerViewPasswordHash string `json:"-"`
+	CustomerBoardDir         string
+	CustomerBoardSites       []string
 	// AppHost 是 Web 服务监听主机；空值保持监听所有可用网络接口的现有行为。
 	AppHost string
 	// AppPort 是 Web 服务监听端口。
@@ -327,6 +328,19 @@ func Load(options LoadOptions) (*Config, error) {
 		if e != nil || n < 1024 || n > 65535 || !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(token) {
 			return nil, fmt.Errorf("customer view needs a valid port and a 32-byte hex gateway token")
 		}
+		hash := strings.TrimSpace(os.Getenv("CUSTOMER_VIEW_PASSWORD_HASH"))
+		if cost, err := bcrypt.Cost([]byte(hash)); err != nil || len(hash) != 60 || cost < bcrypt.MinCost || cost > 16 || !regexp.MustCompile(`^\$2[aby]\$[0-9]{2}\$[a-zA-Z0-9./]{53}$`).MatchString(hash) {
+			return nil, fmt.Errorf("CUSTOMER_VIEW_PASSWORD_HASH must be a valid bcrypt hash")
+		}
+		for _, secret := range []string{cfg.CPAManagementKey, cfg.LoginPassword, token} {
+			if secret != "" && bcrypt.CompareHashAndPassword([]byte(hash), []byte(secret)) == nil {
+				return nil, fmt.Errorf("customer access requires a separate password")
+			}
+		}
+		if hash == cfg.LoginPasswordHash {
+			return nil, fmt.Errorf("customer access requires a separate password")
+		}
+		cfg.CustomerViewPasswordHash = hash
 		cfg.CustomerViewPort = n
 		cfg.CustomerViewToken = token
 	}
@@ -338,7 +352,7 @@ func Load(options LoadOptions) (*Config, error) {
 			return nil, fmt.Errorf("CUSTOMER_BOARD_DIR must already exist")
 		}
 	}
-	if cfg.CustomerBoardDir != "" || cfg.CustomerViewPort != 0 {
+	if cfg.CustomerBoardDir != "" {
 		// Site links are visible to every reader. Only allow HTTPS hostnames, with no embedded credentials or query strings.
 		sitePattern := regexp.MustCompile(`^https://([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$`)
 		for _, site := range strings.Fields(os.Getenv("CUSTOMER_BOARD_SITES")) {

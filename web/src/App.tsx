@@ -78,7 +78,7 @@ function App() {
   if (authState === 'checking') {
     page = <div className="app-checking" aria-busy="true" />;
   } else if (authState === 'unauthenticated') {
-    page = isViewer ? <div className="app-checking">Unable to load the read-only dashboard.</div> : <LoginPage loading={submitting} adminError={loginError} onPasswordSubmit={handlePasswordLogin} />;
+    page = <LoginPage viewer={isViewer} loading={submitting} adminError={loginError} onPasswordSubmit={handlePasswordLogin} />;
   } else {
     page = <UsagePage onAuthRequired={clearSession} />;
   }

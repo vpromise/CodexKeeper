@@ -20,11 +20,13 @@ type LoginErrors = {
 };
 
 interface LoginPageProps extends LoginErrors {
+  viewer?: boolean;
   loading?: boolean;
   onPasswordSubmit: (password: string) => Promise<void>;
 }
 
 export function LoginPage({
+  viewer = false,
   loading = false,
   adminError = "",
   onPasswordSubmit,
@@ -95,8 +97,8 @@ export function LoginPage({
             <Input
               type="password"
               autoComplete="current-password"
-              label={t("auth.password_label")}
-              placeholder={t("auth.password_placeholder")}
+              label={t(viewer ? "auth.viewer_password_label" : "auth.password_label")}
+              placeholder={t(viewer ? "auth.viewer_password_placeholder" : "auth.password_placeholder")}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               error={activeError || undefined}
@@ -108,7 +110,7 @@ export function LoginPage({
               loading={loading}
               disabled={!canSubmit}
             >
-              {t("auth.login_submit")}
+              {t(viewer ? "auth.viewer_submit" : "auth.login_submit")}
             </Button>
           </form>
         </Card>

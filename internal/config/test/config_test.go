@@ -10,10 +10,11 @@ import (
 	_ "unsafe"
 
 	"cpa-usage-keeper/internal/cpa"
+	"golang.org/x/crypto/bcrypt"
 )
 
 var configEnvKeys = []string{
-	"CUSTOMER_BOARD_DIR", "CUSTOMER_BOARD_SITES", "CUSTOMER_VIEW_TOKEN", "CUSTOMER_VIEW_PORT",
+	"CUSTOMER_BOARD_DIR", "CUSTOMER_BOARD_SITES", "CUSTOMER_VIEW_TOKEN", "CUSTOMER_VIEW_PORT", "CUSTOMER_VIEW_PASSWORD_HASH",
 	"APP_HOST", "APP_PORT", "APP_BASE_PATH", "CPA_PUBLIC_URL", "WORK_DIR", "CPA_BASE_URL", "CPA_MANAGEMENT_KEY", "POLL_INTERVAL",
 	"USAGE_SYNC_MODE", "REDIS_QUEUE_ADDR", "REDIS_QUEUE_TLS", "REDIS_QUEUE_BATCH_SIZE", "REDIS_QUEUE_RETRY_INTERVAL",
 	"SQLITE_PATH", "BACKUP_ENABLED", "BACKUP_DIR", "BACKUP_INTERVAL", "BACKUP_RETENTION_DAYS",
@@ -402,15 +403,38 @@ func TestCustomerViewRequiresPrivateGateway(t *testing.T) {
 		t.Fatal("missing gateway token accepted")
 	}
 	t.Setenv("CUSTOMER_VIEW_TOKEN", strings.Repeat("a", 64))
+	for _, bad := range []string{"", "plaintext", "$2a$10$bad"} {
+		t.Setenv("CUSTOMER_VIEW_PASSWORD_HASH", bad)
+		if _, err := LoadFromEnv(); err == nil {
+			t.Fatal("missing or malformed password hash accepted")
+		}
+	}
+	hash := func(plain string) string {
+		h, err := bcrypt.GenerateFromPassword([]byte(plain), bcrypt.MinCost)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(h)
+	}
+	t.Setenv("LOGIN_PASSWORD", "keeper-admin")
+	for _, secret := range []string{"dummy", "keeper-admin", strings.Repeat("a", 64)} {
+		t.Setenv("CUSTOMER_VIEW_PASSWORD_HASH", hash(secret))
+		if _, err := LoadFromEnv(); err == nil {
+			t.Fatal("shared password accepted")
+		}
+	}
+	t.Setenv("CUSTOMER_VIEW_PASSWORD_HASH", hash("viewer-test-secret"))
 	t.Setenv("CUSTOMER_BOARD_SITES", "https://site.example.org")
 	c, e := LoadFromEnv()
-	if e != nil || c.CustomerViewPort != 18082 || len(c.CustomerBoardSites) != 1 || c.CustomerBoardDir != "" {
-		t.Fatal("expected viewer alone with one site")
+	if e != nil || c.CustomerViewPort != 18082 || len(c.CustomerBoardSites) != 0 || c.CustomerBoardDir != "" {
+		t.Fatalf("unexpected interactive viewer config: %v", e)
 	}
-	t.Setenv("CUSTOMER_BOARD_SITES", "javascript:alert(1)")
+	t.Setenv("LOGIN_PASSWORD", "")
+	t.Setenv("LOGIN_PASSWORD_HASH", c.CustomerViewPasswordHash)
 	if _, err := LoadFromEnv(); err == nil {
-		t.Fatal("invalid viewer origin accepted")
+		t.Fatal("same hash as admin accepted")
 	}
+	t.Setenv("LOGIN_PASSWORD_HASH", "")
 	t.Setenv("CUSTOMER_VIEW_PORT", "0.0.0.0:18082")
 	t.Setenv("CUSTOMER_BOARD_SITES", "")
 	if _, err := LoadFromEnv(); err == nil {

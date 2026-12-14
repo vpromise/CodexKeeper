@@ -32,16 +32,21 @@ readers trusted with these statistics. Cached quota may be stale or unavailable.
 The viewer cannot refresh it, change settings, access raw logs or export data.
 
 1. Choose an unused unprivileged port for `CUSTOMER_VIEW_PORT`. Set
-   `CUSTOMER_VIEW_TOKEN` to 32 random bytes encoded as 64 lowercase hex digits
-   in a private environment file. Leave the port empty to disable the listener.
-2. Authenticate all paths at a separate HTTPS origin. Proxy its root only to
-   `127.0.0.1` on that port. Strip cookies and Authorization and overwrite
-   `X-Keeper-View` with the server-side token. Never expose it to clients.
-   Disable caching at the gateway and CDN. Keep the admin listener private.
-3. Optionally use `CUSTOMER_BOARD_SITES` for links to other readers. Check the
-   account list at `/auth-files` and confirm `/settings` returns 404. To retire a
-   static board, remove its routing, unset `CUSTOMER_BOARD_DIR` and take the old
-   HTML file out of service.
+   `CUSTOMER_VIEW_TOKEN` to 32 random bytes encoded as 64 lowercase hex digits.
+   In the private environment file, set `CUSTOMER_VIEW_PASSWORD_HASH` to a
+   single-quoted bcrypt hash of a separate viewer password (at most 72 bytes).
+   Keep it distinct from all management credentials. Leaving the port empty
+   disables the listener.
+2. Proxy a dedicated HTTPS origin to this port on `127.0.0.1`. Preserve the
+   original Host and the viewer cookie, strip Authorization, replace
+   `X-Keeper-View` with the private token and `X-Keeper-Client` with the peer
+   address. Disable caching. Keep the admin listener private. When migrating,
+   verify anonymous data requests return 401 before removing HTTP Basic Auth.
+   Restore gateway authentication before downgrading to the previous viewer.
+3. Readers sign in with the password alone. Host-only sessions last up to
+   seven days and end on logout or service restart. Test the masked account
+   list at `/auth-files` and verify `/settings` returns 404. Site navigation
+   links are supported only by the optional static snapshot.
 
 ## Independent read-only customer board
 
