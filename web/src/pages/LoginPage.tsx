@@ -1,3 +1,4 @@
+import { isUnified } from '@/lib/viewer';
 import { useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
@@ -110,7 +111,7 @@ export function LoginPage({
               loading={loading}
               disabled={!canSubmit}
             >
-              {t(viewer ? "auth.viewer_submit" : "auth.login_submit")}
+              {t(isUnified ? "auth.unified_submit" : viewer ? "auth.viewer_submit" : "auth.login_submit")}
             </Button>
           </form>
         </Card>

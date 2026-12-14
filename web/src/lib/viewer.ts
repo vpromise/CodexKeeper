@@ -1,9 +1,11 @@
 declare global {
   interface Window {
     __KEEPER_VIEWER__?: boolean
+    __KEEPER_UNIFIED__?: boolean
   }
 }
 
-// Presentation hint from the dedicated viewer index. Authorization is enforced
-// independently on the read-only listener, including for direct API calls.
+// Presentation hints only. The server authorizes each API request.
 export const isViewer = typeof window !== 'undefined' && window.__KEEPER_VIEWER__ === true
+
+export const isUnified = typeof window !== 'undefined' && window.__KEEPER_UNIFIED__ === true

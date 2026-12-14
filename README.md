@@ -48,6 +48,21 @@ The viewer cannot refresh it, change settings, access raw logs or export data.
    list at `/auth-files` and verify `/settings` returns 404. Site navigation
    links are supported only by the optional static snapshot.
 
+### Optional shared sign-in
+
+Set `KEEPER_UNIFIED_LOGIN=true` to use one password form at the root of the
+HTTPS site above. The server selects the role. Readers see masked data only.
+Administrators use the existing `LOGIN_PASSWORD_HASH` or `LOGIN_PASSWORD`
+and retain their configured session lifetime. A password matching both roles
+is rejected. Test both roles with distinct passwords.
+
+Enable admin authentication, configure all three viewer settings above and
+disable static snapshots. Preserve request methods, Host and cookies, replace
+the internal headers and disable caching. Only `/healthz` under `APP_BASE_PATH`
+remains on `APP_PORT`. Remove the old public admin route. Sign in again after
+the switch, and sign out before changing roles. Disabling the option restores
+the original admin listener, so check its network exposure before rollback.
+
 ## Independent read-only customer board
 
 Set `CUSTOMER_BOARD_DIR` to an existing, dedicated absolute directory to generate

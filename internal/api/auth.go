@@ -203,6 +203,16 @@ func (h *authHandler) getSession(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
+func (h *authHandler) matchesPassword(password string) bool {
+	if password == "" {
+		return false
+	}
+	if h.config.LoginPasswordHash != "" {
+		return len(password) <= 72 && bcrypt.CompareHashAndPassword([]byte(h.config.LoginPasswordHash), []byte(password)) == nil
+	}
+	return h.config.LoginPassword != "" && subtle.ConstantTimeCompare([]byte(password), []byte(h.config.LoginPassword)) == 1
+}
+
 func (h *authHandler) login(c *gin.Context) {
 	if h == nil || !h.config.Enabled {
 		c.Status(http.StatusNoContent)
@@ -227,13 +237,7 @@ func (h *authHandler) login(c *gin.Context) {
 		return
 	}
 
-	passwordMatches := false
-	if h.config.LoginPasswordHash != "" {
-		passwordMatches = bcrypt.CompareHashAndPassword([]byte(h.config.LoginPasswordHash), []byte(request.Password)) == nil
-	} else if h.config.LoginPassword != "" {
-		passwordMatches = subtle.ConstantTimeCompare([]byte(request.Password), []byte(h.config.LoginPassword)) == 1
-	}
-	if !passwordMatches {
+	if !h.matchesPassword(request.Password) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid password"})
 		return
 	}

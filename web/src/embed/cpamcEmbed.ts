@@ -8,6 +8,7 @@ const hasCPAMCEmbedValue = (params: URLSearchParams, name: string) => (
 );
 
 export const isCPAMCEmbed = (search = currentSearch()): boolean => {
+  if (typeof window !== 'undefined' && window.__KEEPER_UNIFIED__) return false;
   const params = new URLSearchParams(search);
   return hasCPAMCEmbedValue(params, 'embed') || hasCPAMCEmbedValue(params, 'mode');
 };

@@ -19,6 +19,7 @@ const (
 // Viewer sessions have a separate, process-local store. A restart, password
 // change or rollback invalidates them without affecting admin sessions.
 type viewerAuth struct {
+	admin    *unifiedAdmin
 	hash     []byte
 	sessions *auth.SessionManager
 	limiter  *auth.LoginAttemptLimiter
@@ -32,8 +33,15 @@ func newViewerAuth(hash string) *viewerAuth {
 	}
 }
 
-func viewerSessionToken(c *gin.Context) string {
-	cookie, err := c.Request.Cookie(viewerCookie)
+func (v *viewerAuth) cookieName() string {
+	if v.admin != nil {
+		return "__Host-keeper-session"
+	}
+	return viewerCookie
+}
+
+func (v *viewerAuth) sessionToken(c *gin.Context) string {
+	cookie, err := c.Request.Cookie(v.cookieName())
 	if err != nil {
 		return ""
 	}
@@ -41,7 +49,7 @@ func viewerSessionToken(c *gin.Context) string {
 }
 
 func (v *viewerAuth) valid(c *gin.Context) bool {
-	s, ok := v.sessions.Get(viewerSessionToken(c))
+	s, ok := v.sessions.Get(v.sessionToken(c))
 	return ok && s.Role == auth.RoleCustomerViewer
 }
 
@@ -54,6 +62,10 @@ func (v *viewerAuth) require(c *gin.Context) {
 }
 
 func (v *viewerAuth) session(c *gin.Context) {
+	if _, ok := v.adminToken(c); ok {
+		c.JSON(http.StatusOK, gin.H{"authenticated": true, "role": auth.RoleAdmin})
+		return
+	}
 	if !v.valid(c) {
 		c.JSON(http.StatusOK, gin.H{"authenticated": false})
 		return
@@ -61,8 +73,8 @@ func (v *viewerAuth) session(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"authenticated": true, "role": auth.RoleCustomerViewer})
 }
 
-func setViewerCookie(c *gin.Context, token string, expiry time.Time, age int) {
-	http.SetCookie(c.Writer, &http.Cookie{Name: viewerCookie, Value: token, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode, Expires: expiry, MaxAge: age})
+func (v *viewerAuth) setCookie(c *gin.Context, token string, expiry time.Time, age int) {
+	http.SetCookie(c.Writer, &http.Cookie{Name: v.cookieName(), Value: token, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode, Expires: expiry, MaxAge: age})
 }
 
 func (v *viewerAuth) login(c *gin.Context) {
@@ -86,23 +98,36 @@ func (v *viewerAuth) login(c *gin.Context) {
 		c.Status(http.StatusBadRequest)
 		return
 	}
-	if len(input.Password) == 0 || len(input.Password) > 72 || bcrypt.CompareHashAndPassword(v.hash, []byte(input.Password)) != nil {
+	viewer := len(input.Password) > 0 && len(input.Password) <= 72 && bcrypt.CompareHashAndPassword(v.hash, []byte(input.Password)) == nil
+	admin := v.admin != nil && v.admin.handler.matchesPassword(input.Password)
+	// Refuse ambiguous credentials even when independent salted hashes differ.
+	if viewer == admin {
 		c.Status(http.StatusUnauthorized)
 		return
 	}
-	token, expires, err := v.sessions.CreateCustomerViewer()
+	var token string
+	var expires time.Time
+	age := viewerTTL
+	if admin {
+		h := v.admin.handler
+		token, expires, err = h.sessions.CreateWithSourceAndMetadata(auth.SessionSourceStandard, auth.SessionClientMetadata{IP: source, UserAgent: c.Request.UserAgent()})
+		age = h.config.SessionTTL
+		token = v.admin.seal(token)
+	} else {
+		token, expires, err = v.sessions.CreateCustomerViewer()
+	}
 	if err != nil {
 		c.Status(http.StatusInternalServerError)
 		return
 	}
-	v.sessions.Delete(viewerSessionToken(c))
+	v.revoke(c)
 	v.limiter.Reset(source)
-	setViewerCookie(c, token, expires, int(viewerTTL/time.Second))
+	v.setCookie(c, token, expires, int(age/time.Second))
 	c.Status(http.StatusNoContent)
 }
 
 func (v *viewerAuth) logout(c *gin.Context) {
-	v.sessions.Delete(viewerSessionToken(c))
-	setViewerCookie(c, "", time.Unix(1, 0), -1)
+	v.revoke(c)
+	v.setCookie(c, "", time.Unix(1, 0), -1)
 	c.Status(http.StatusNoContent)
 }

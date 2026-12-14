@@ -1,4 +1,4 @@
-import { isViewer } from '@/lib/viewer';
+import { isUnified, isViewer } from '@/lib/viewer';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
@@ -16,7 +16,7 @@ const getInitialLanguage = (): SupportedLanguage => {
   if (typeof window === 'undefined') return DEFAULT_LANGUAGE;
   const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
   if (isSupportedLanguage(saved)) return saved;
-  if (isViewer && window.navigator.language.startsWith('zh')) {
+  if ((isViewer || isUnified) && window.navigator.language.startsWith('zh')) {
     return /TW|HK|Hant/i.test(window.navigator.language) ? 'zh-TW' : 'zh';
   }
   return DEFAULT_LANGUAGE;
@@ -60,6 +60,7 @@ const resources = {
         viewer_password_label: 'Access password',
         viewer_password_placeholder: 'Enter access password',
         viewer_submit: 'View usage',
+        unified_submit: 'Sign in',
         password_label: 'Admin password',
         password_placeholder: 'Enter admin password',
         login_submit: 'Open admin console',
@@ -862,6 +863,7 @@ const resources = {
         viewer_password_label: '访问密码',
         viewer_password_placeholder: '请输入访问密码',
         viewer_submit: '查看用量',
+        unified_submit: '登录',
         password_label: '管理员密码',
         password_placeholder: '请输入管理员密码',
         login_submit: '进入管理控制台',
@@ -1664,6 +1666,7 @@ const resources = {
         viewer_password_label: '存取密碼',
         viewer_password_placeholder: '請輸入存取密碼',
         viewer_submit: '查看用量',
+        unified_submit: '登入',
         password_label: '管理員密碼',
         password_placeholder: '請輸入管理員密碼',
         login_submit: '進入管理控制台',

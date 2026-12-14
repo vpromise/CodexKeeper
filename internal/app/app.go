@@ -284,19 +284,54 @@ func NewWithConfig(cfg config.Config) (*App, error) {
 		// Session Get/List 自动走 reader，Save/Delete 仍由写回调路由到唯一 writer。
 		sessionManager = auth.NewPersistentSessionManager(cfg.AuthSessionTTL, auth.NewGormSessionStore(db))
 	}
+	adminBase := cfg.AppBasePath
+	if cfg.UnifiedLogin {
+		adminBase = ""
+	}
 	authConfig := api.AuthConfig{
 		Enabled:              cfg.AuthEnabled,
 		LoginPassword:        cfg.LoginPassword,
 		LoginPasswordHash:    cfg.LoginPasswordHash,
 		SessionTTL:           cfg.AuthSessionTTL,
-		BasePath:             cfg.AppBasePath,
+		BasePath:             adminBase,
 		FrameAncestorOrigins: frameAncestorOrigins(cfg),
 		TrustedProxyCIDRs:    cfg.TrustedProxyCIDRs,
 	}
 	authHandler := api.NewAuthHandler(authConfig, sessionManager)
 
+	router := api.NewRouter(
+		webui.Static,
+		backgroundPoller,
+		usageService,
+		pricingService,
+		authConfig,
+		authHandler,
+		adminBase,
+		api.OptionalProviders{
+			UsageIdentity:       usageIdentityService,
+			ErrorEvents:         errorEventService,
+			Quota:               quotaService,
+			CPAAPIKeys:          cpaAPIKeyService,
+			HideAPIKeyPlaintext: cfg.HideAPIKeyPlaintext,
+			AuthFiles:           authFilesManagementService,
+			// 认证文件与 AI 供应商共用一个 service，路由层按类型分发。
+			CredentialStatus:   credentialStatusService,
+			RequestLogs:        requestLogService,
+			CredentialPriority: credentialPriorityService,
+			Status: api.StatusRouteConfig{
+				CPAPublicURL:               cfg.CPAPublicURL,
+				CPARequestLogAccessEnabled: cfg.CPARequestLogAccessEnabled,
+			},
+		},
+	)
 	var customerRouter http.Handler
-	if cfg.CustomerViewPort != 0 {
+	if cfg.UnifiedLogin {
+		customerRouter, err = api.NewUnifiedRouter(webui.Static, cfg.CustomerViewToken, cfg.CustomerViewPasswordHash, usageService, usageIdentityService, quotaService, backgroundPoller, authHandler, router)
+		if err != nil {
+			return nil, err
+		}
+		router = api.NewHealthRouter(cfg.AppBasePath)
+	} else if cfg.CustomerViewPort != 0 {
 		customerRouter = api.NewCustomerRouter(webui.Static, cfg.CustomerViewToken, cfg.CustomerViewPasswordHash, usageService, usageIdentityService, quotaService, backgroundPoller)
 	}
 	return &App{
@@ -320,31 +355,7 @@ func NewWithConfig(cfg config.Config) (*App, error) {
 		RecentUsageCache:  recentUsageCache,
 		PricingCatalog:    pricingCatalog,
 		LogCloser:         logCloser,
-		Router: api.NewRouter(
-			webui.Static,
-			backgroundPoller,
-			usageService,
-			pricingService,
-			authConfig,
-			authHandler,
-			cfg.AppBasePath,
-			api.OptionalProviders{
-				UsageIdentity:       usageIdentityService,
-				ErrorEvents:         errorEventService,
-				Quota:               quotaService,
-				CPAAPIKeys:          cpaAPIKeyService,
-				HideAPIKeyPlaintext: cfg.HideAPIKeyPlaintext,
-				AuthFiles:           authFilesManagementService,
-				// 认证文件与 AI 供应商共用一个 service，路由层按类型分发。
-				CredentialStatus:   credentialStatusService,
-				RequestLogs:        requestLogService,
-				CredentialPriority: credentialPriorityService,
-				Status: api.StatusRouteConfig{
-					CPAPublicURL:               cfg.CPAPublicURL,
-					CPARequestLogAccessEnabled: cfg.CPARequestLogAccessEnabled,
-				},
-			},
-		),
+		Router:            router,
 	}, nil
 }
 

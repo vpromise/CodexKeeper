@@ -1,4 +1,4 @@
-import { isViewer } from '@/lib/viewer';
+import { isUnified, isViewer } from '@/lib/viewer';
 import { CredentialEditModal } from '@/components/usage/credentials/CredentialEditModal';
 import { UsageComparisonCharts } from '@/components/usage/UsageComparisonCharts';
 import { useState, useMemo, useCallback, useEffect, useRef, type MouseEvent as ReactMouseEvent } from 'react';
@@ -2025,7 +2025,7 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
             </MainActionButton>
           </div>
         </header> : <DashboardHeader
-          backToCPA={isViewer ? undefined : cpaManagementURL || undefined}
+          backToCPA={isViewer || isUnified ? undefined : cpaManagementURL || undefined}
           onLogout={handleRequestLogout}
           loggingOut={loggingOut}
           onCheckUpdates={!isViewer && shouldShowUpdateCheckButton(versionInfo) ? () => void handleUpdateCheck() : undefined}

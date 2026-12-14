@@ -39,6 +39,7 @@ var (
 )
 
 type Config struct {
+	UnifiedLogin             bool
 	CustomerViewPort         int
 	CustomerViewToken        string `json:"-"`
 	CustomerViewPasswordHash string `json:"-"`
@@ -321,6 +322,10 @@ func Load(options LoadOptions) (*Config, error) {
 	if cfg.CPAManagementKey == "" {
 		return nil, fmt.Errorf("CPA_MANAGEMENT_KEY is required")
 	}
+	cfg.UnifiedLogin, err = getBool("KEEPER_UNIFIED_LOGIN", false)
+	if err != nil {
+		return nil, err
+	}
 	cfg.CustomerBoardDir = strings.TrimSpace(os.Getenv("CUSTOMER_BOARD_DIR"))
 	if port := strings.TrimSpace(os.Getenv("CUSTOMER_VIEW_PORT")); port != "" {
 		n, e := strconv.Atoi(port)
@@ -343,6 +348,9 @@ func Load(options LoadOptions) (*Config, error) {
 		cfg.CustomerViewPasswordHash = hash
 		cfg.CustomerViewPort = n
 		cfg.CustomerViewToken = token
+	}
+	if cfg.UnifiedLogin && (!cfg.AuthEnabled || cfg.CustomerViewPort == 0 || cfg.CustomerBoardDir != "") {
+		return nil, fmt.Errorf("KEEPER_UNIFIED_LOGIN requires admin authentication, the customer listener and no static snapshot")
 	}
 	if cfg.CustomerBoardDir != "" {
 		if !filepath.IsAbs(cfg.CustomerBoardDir) || filepath.Dir(filepath.Clean(cfg.CustomerBoardDir)) == filepath.Clean(cfg.CustomerBoardDir) {

@@ -14,7 +14,7 @@ import (
 )
 
 var configEnvKeys = []string{
-	"CUSTOMER_BOARD_DIR", "CUSTOMER_BOARD_SITES", "CUSTOMER_VIEW_TOKEN", "CUSTOMER_VIEW_PORT", "CUSTOMER_VIEW_PASSWORD_HASH",
+	"KEEPER_UNIFIED_LOGIN", "CUSTOMER_BOARD_DIR", "CUSTOMER_BOARD_SITES", "CUSTOMER_VIEW_TOKEN", "CUSTOMER_VIEW_PORT", "CUSTOMER_VIEW_PASSWORD_HASH",
 	"APP_HOST", "APP_PORT", "APP_BASE_PATH", "CPA_PUBLIC_URL", "WORK_DIR", "CPA_BASE_URL", "CPA_MANAGEMENT_KEY", "POLL_INTERVAL",
 	"USAGE_SYNC_MODE", "REDIS_QUEUE_ADDR", "REDIS_QUEUE_TLS", "REDIS_QUEUE_BATCH_SIZE", "REDIS_QUEUE_RETRY_INTERVAL",
 	"SQLITE_PATH", "BACKUP_ENABLED", "BACKUP_DIR", "BACKUP_INTERVAL", "BACKUP_RETENTION_DAYS",
@@ -439,5 +439,35 @@ func TestCustomerViewRequiresPrivateGateway(t *testing.T) {
 	t.Setenv("CUSTOMER_BOARD_SITES", "")
 	if _, err := LoadFromEnv(); err == nil {
 		t.Fatal("external bind accepted")
+	}
+}
+
+func TestUnifiedLoginIsOptInAndRequiresBothRoles(t *testing.T) {
+	withIsolatedEnvFiles(t)
+	t.Setenv("CPA_BASE_URL", "http://localhost:8317")
+	t.Setenv("CPA_MANAGEMENT_KEY", "test-secret")
+	t.Setenv("LOGIN_PASSWORD", "test-admin")
+	t.Setenv("KEEPER_UNIFIED_LOGIN", "true")
+	if _, err := LoadFromEnv(); err == nil {
+		t.Fatal("no viewer listener")
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte("test-reader"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CUSTOMER_VIEW_PORT", "18082")
+	t.Setenv("CUSTOMER_VIEW_TOKEN", strings.Repeat("e", 64))
+	t.Setenv("CUSTOMER_VIEW_PASSWORD_HASH", string(hash))
+	if cfg, err := LoadFromEnv(); err != nil || !cfg.UnifiedLogin {
+		t.Fatalf("valid roles: %v", err)
+	}
+	t.Setenv("AUTH_ENABLED", "false")
+	if _, err := LoadFromEnv(); err == nil {
+		t.Fatal("anonymous admin accepted")
+	}
+	t.Setenv("AUTH_ENABLED", "true")
+	t.Setenv("CUSTOMER_BOARD_DIR", t.TempDir())
+	if _, err := LoadFromEnv(); err == nil {
+		t.Fatal("static output enabled in unified mode")
 	}
 }

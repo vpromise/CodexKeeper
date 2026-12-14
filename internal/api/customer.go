@@ -36,8 +36,11 @@ type customerDashboard struct {
 // NewCustomerRouter serves only the separate loopback listener. The gateway
 // authenticates the transport. Reader sessions are checked independently.
 func NewCustomerRouter(assets fs.FS, token, passwordHash string, usage service.UsageProvider, identities service.UsageIdentityProvider, quotas customerQuota, status StatusProvider) *gin.Engine {
+	return newCustomerRouter(assets, token, newViewerAuth(passwordHash), usage, identities, quotas, status)
+}
+
+func newCustomerRouter(assets fs.FS, token string, viewer *viewerAuth, usage service.UsageProvider, identities service.UsageIdentityProvider, quotas customerQuota, status StatusProvider) *gin.Engine {
 	v := customerDashboard{usage, identities, quotas, []byte(token)}
-	viewer := newViewerAuth(passwordHash)
 	origin := http.NewCrossOriginProtection()
 	r := gin.New()
 	r.RedirectTrailingSlash = false
@@ -57,6 +60,9 @@ func NewCustomerRouter(assets fs.FS, token, passwordHash string, usage service.U
 		c.Header("X-Content-Type-Options", "nosniff")
 		c.Header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 	})
+	if viewer.admin != nil {
+		r.Use(viewer.routeAdmin)
+	}
 	if assets != nil {
 		index := func(c *gin.Context) {
 			html, err := renderIndexHTML(assets, "")
@@ -65,11 +71,26 @@ func NewCustomerRouter(assets fs.FS, token, passwordHash string, usage service.U
 				return
 			}
 			pre := []byte("<script>window.__KEEPER_VIEWER__=true;</script></head>")
+			if viewer.admin != nil {
+				_, admin := viewer.adminToken(c)
+				pre = []byte(fmt.Sprintf("<script>window.__KEEPER_UNIFIED__=true;window.__KEEPER_VIEWER__=%t;</script></head>", !admin))
+			}
 			c.Data(200, "text/html; charset=utf-8", bytes.Replace(html, []byte("</head>"), pre, 1))
 		}
 		for _, path := range []string{"/", "/overview", "/realtime", "/analysis", "/request-events", "/auth-files", "/ai-provider"} {
 			r.GET(path, index)
 			r.HEAD(path, index)
+		}
+		if viewer.admin != nil {
+			settings := func(c *gin.Context) {
+				if viewer.valid(c) {
+					c.Status(http.StatusNotFound)
+					return
+				}
+				index(c)
+			}
+			r.GET("/settings", settings)
+			r.HEAD("/settings", settings)
 		}
 		bundle, err := fs.Sub(assets, "assets")
 		if err == nil {
