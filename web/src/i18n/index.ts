@@ -1,3 +1,4 @@
+import { isViewer } from '@/lib/viewer';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
@@ -14,7 +15,11 @@ export const isSupportedLanguage = (language: string | null): language is Suppor
 const getInitialLanguage = (): SupportedLanguage => {
   if (typeof window === 'undefined') return DEFAULT_LANGUAGE;
   const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-  return isSupportedLanguage(saved) ? saved : DEFAULT_LANGUAGE;
+  if (isSupportedLanguage(saved)) return saved;
+  if (isViewer && window.navigator.language.startsWith('zh')) {
+    return /TW|HK|Hant/i.test(window.navigator.language) ? 'zh-TW' : 'zh';
+  }
+  return DEFAULT_LANGUAGE;
 };
 
 const resources = {
@@ -329,6 +334,9 @@ const resources = {
         credentials_filter_codex: 'Codex',
         credentials_auth_files_title: 'Auth Files',
         credentials_refresh_single: 'Refresh quota for {{name}}',
+        viewer_label: 'Read only',
+        viewer_auth_files: 'Select an account for details. Quotas show the most recent cached values.',
+        viewer_ai_providers: 'Select an account to view usage and recent requests.',
         credentials_auth_files_subtitle: 'Click a name for details or the edit button for settings; icons toggle status and priority badges offer quick adjustments.',
         credentials_auth_files_empty: 'No auth file credentials on this page.',
         credentials_auth_files_active_only: 'Enabled only',
@@ -1125,6 +1133,9 @@ const resources = {
         credentials_filter_codex: 'Codex',
         credentials_auth_files_title: '认证文件',
         credentials_refresh_single: '刷新 {{name}} 的额度',
+        viewer_label: '只读',
+        viewer_auth_files: '点击账号查看用量和额度历史。当前额度显示最近一次查询的缓存结果。',
+        viewer_ai_providers: '点击账号查看用量和近期请求。',
         credentials_auth_files_subtitle: '点击名称查看详情，编辑按钮修改设置；图标切换启停，优先级标签快速调整。',
         credentials_auth_files_empty: '当前页没有认证文件凭证。',
         credentials_auth_files_active_only: '仅启用',
@@ -1921,6 +1932,9 @@ const resources = {
         credentials_filter_codex: 'Codex',
         credentials_auth_files_title: '認證檔案',
         credentials_refresh_single: '重新整理 {{name}} 的額度',
+        viewer_label: '唯讀',
+        viewer_auth_files: '點擊帳號查看用量和額度歷史。目前額度顯示最近一次查詢的快取結果。',
+        viewer_ai_providers: '點擊帳號查看用量和近期請求。',
         credentials_auth_files_subtitle: '點擊名稱查看詳情，編輯按鈕修改設定；圖示切換啟用狀態，優先級標籤快速調整。',
         credentials_auth_files_empty: '目前頁面沒有認證檔案憑證。',
         credentials_auth_files_active_only: '僅啟用',

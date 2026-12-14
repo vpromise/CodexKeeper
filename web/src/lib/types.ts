@@ -1,4 +1,4 @@
-export type AuthRole = 'admin'
+export type AuthRole = 'admin' | 'viewer'
 
 
 export interface AuthSessionResponse {

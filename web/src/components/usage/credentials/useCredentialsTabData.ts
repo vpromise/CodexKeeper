@@ -1,3 +1,4 @@
+import { isViewer } from '@/lib/viewer'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   buildAiProviderCredentialRows,
@@ -124,7 +125,7 @@ export function useCredentialsTabData({ enabledAuthFiles, enabledAiProviders, on
     onAuthRequired,
   })
   const quotaRefreshTasks = useQuotaRefreshTasks({
-    enabled: enabledAuthFiles,
+    enabled: enabledAuthFiles && !isViewer,
     currentAuthIndexes,
     quotaStateByAuthIndex,
     applyRefreshUpdates,
@@ -134,7 +135,7 @@ export function useCredentialsTabData({ enabledAuthFiles, enabledAiProviders, on
   const [quotaResetStateByAuthIndex, setQuotaResetStateByAuthIndex] = useState<Record<string, CredentialResetState>>({})
   const [credentialStatusPending, setCredentialStatusPending] = useState<Record<string, boolean>>({})
   const quotaInspection = useQuotaInspection({
-    enabled: enabledAuthFiles,
+    enabled: enabledAuthFiles && !isViewer,
     onAuthRequired,
     onInspectionCompleted: refreshQuotaCache,
   })

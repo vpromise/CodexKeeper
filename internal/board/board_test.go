@@ -117,8 +117,8 @@ func TestCustomerMaskedEmail(t *testing.T) {
 		"alice@gmail.com.json": "", "abc@foo.com/secret": "", "a@x.test@other.org": "", "bad@a-.com": "",
 		"\nabc@example.org": "", "abc..xyz@example.org": "", "abc@foo.invalid\r\n": "", "<b>@example.org": "",
 	} {
-		if got := maskedEmail(raw); got != want {
-			t.Errorf("maskedEmail(%q) = %q, want %q", raw, got, want)
+		if got := MaskedEmail(raw); got != want {
+			t.Errorf("MaskedEmail(%q) = %q, want %q", raw, got, want)
 		}
 	}
 }

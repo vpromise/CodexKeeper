@@ -1,3 +1,4 @@
+import { isViewer } from '@/lib/viewer'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -200,21 +201,21 @@ export function AuthFileCredentialsSection({ rows, timeZone, total, page, totalP
     <>
       <CredentialSectionShell
         title={t('usage_stats.credentials_auth_files_title')}
-        subtitle={t('usage_stats.credentials_auth_files_subtitle')}
+        subtitle={t(isViewer ? 'usage_stats.viewer_auth_files' : 'usage_stats.credentials_auth_files_subtitle')}
         countLabel={t('usage_stats.credentials_count', { count: total })}
         titleExtra={(
           <div className={styles.credentialAuthFileTitleControls}>
-            <label className={styles.credentialActiveOnlySwitch}>
+            {!isViewer && <label className={styles.credentialActiveOnlySwitch}>
               <span className={styles.credentialActiveOnlyLabel}>{t('usage_stats.credentials_auth_files_active_only')}</span>
               <input ref={editFallbackRef} type="checkbox" checked={activeOnly} onChange={(event) => onActiveOnlyChange(event.target.checked)} />
               <span className={styles.credentialActiveOnlyTrack} aria-hidden="true">
                 <span className={styles.credentialActiveOnlyThumb} />
               </span>
-            </label>
+            </label>}
             <AuthFileDisplayModeSwitch mode={displayMode} onChange={setDisplayMode} />
           </div>
         )}
-        actions={(
+        actions={isViewer ? undefined : (
           <div className={styles.credentialSectionActionButtons}>
             <MainActionButton
               type="button"
@@ -277,7 +278,7 @@ export function AuthFileCredentialsSection({ rows, timeZone, total, page, totalP
                   displayName={row.displayName}
                   disabled={row.identity.disabled}
                   pending={statusPendingIdentityIds?.has(row.identity.id || row.identity.identity) ?? false}
-                  readOnly={row.identity.is_deleted}
+                  readOnly={isViewer || row.identity.is_deleted}
                   onToggle={(disabled) => onToggleStatus?.(row.identity.id || row.identity.identity, row.identity.identity, disabled)}
                 />
               ) : (
@@ -341,12 +342,12 @@ export function AuthFileCredentialsSection({ rows, timeZone, total, page, totalP
                     </span>
                   )
                   : row.remainingDaysLabel && <span className={styles.credentialRemainingDaysBadge}>{row.remainingDaysLabel}</span>}
-                <CredentialPriorityEditor
+                {!isViewer && <CredentialPriorityEditor
                   priority={row.identity.priority}
                   displayName={row.displayName}
-                  readOnly={row.identity.is_deleted}
+                  readOnly={isViewer || row.identity.is_deleted}
                   onSave={canEditPriority ? (priority) => onSavePriority(row.identity.id || row.identity.identity, row.identity.identity, priority) : undefined}
-                />
+                />}
               </span>
             ) : undefined}
             badges={null}
@@ -362,7 +363,7 @@ export function AuthFileCredentialsSection({ rows, timeZone, total, page, totalP
             rowClassName={styles.authFileCredentialRow}
             side={showHealthMode ? (
               <CredentialHealthPanel displayName={row.displayName} health={row.credentialHealth} lastUsedAt={row.identity.last_used_at} statsUpdatedAt={row.identity.stats_updated_at} windowCacheReadRate={row.windowCacheReadRate} />
-            ) : (
+            ) : isViewer ? <AuthFileQuotaPanel row={row} quotaUsageMode={quotaUsageMode} timeZone={timeZone} /> : (
               <div className={styles.credentialQuotaSideWithAction}>
                 <AuthFileQuotaPanel row={row} quotaUsageMode={quotaUsageMode} timeZone={timeZone} />
                 <div className={styles.credentialQuotaActionStack}>
@@ -400,10 +401,10 @@ export function AuthFileCredentialsSection({ rows, timeZone, total, page, totalP
         total={total}
         totalPages={totalPages}
         pageSize={pageSize}
-        sortValue={sort}
+        sortValue={isViewer && sort === 'priority' ? 'total_requests' : sort}
         sortLabel={t('usage_stats.credentials_sort_label')}
         sortOptions={[
-          { value: 'priority', label: t('usage_stats.credentials_sort_priority') },
+          ...isViewer ? [] : [{ value: 'priority', label: t('usage_stats.credentials_sort_priority') }],
           { value: 'total_requests', label: t('usage_stats.credentials_sort_total_requests') },
           { value: 'total_tokens', label: t('usage_stats.credentials_sort_total_tokens') },
           { value: 'last_used_at', label: t('usage_stats.credentials_sort_last_used') },
@@ -434,7 +435,7 @@ export function AuthFileCredentialsSection({ rows, timeZone, total, page, totalP
             document.body,
           )
         : null}
-      <QuotaInspectionModal
+      {!isViewer && <QuotaInspectionModal
         open={inspectionOpen}
         status={quotaInspectionStatus}
         loading={quotaInspectionLoading}
@@ -444,7 +445,7 @@ export function AuthFileCredentialsSection({ rows, timeZone, total, page, totalP
         onStart={onStartInspection}
         onRefreshStatus={onRefreshInspectionStatus}
         onAfterInvalidAccountAction={onAfterInvalidAccountAction}
-      />
+      />}
     </>
   )
 }

@@ -1,3 +1,4 @@
+import { isViewer } from '@/lib/viewer';
 import { CredentialEditModal } from '@/components/usage/credentials/CredentialEditModal';
 import { UsageComparisonCharts } from '@/components/usage/UsageComparisonCharts';
 import { useState, useMemo, useCallback, useEffect, useRef, type MouseEvent as ReactMouseEvent } from 'react';
@@ -735,14 +736,14 @@ export const triggerBrowserURLDownload = (url: string) => {
 export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
   const { t, i18n } = useTranslation();
   const isMobile = useMediaQuery('(max-width: 768px)');
-  const isEmbeddedInCPAMC = isCPAMCEmbed();
+  const isEmbeddedInCPAMC = !isViewer && isCPAMCEmbed();
   const theme = useThemeStore((state) => state.theme);
   const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
   const setTheme = useThemeStore((state) => state.setTheme);
   const isDark = resolvedTheme === 'dark';
   const [activeTab, setActiveTab] = useState<UsageTab>(() => {
     const loadedTab = loadUsageTab();
-    return loadedTab;
+    return isViewer && loadedTab === 'settings' ? 'overview' : loadedTab;
   });
   const [loadedTimeRange] = useState(loadTimeRange);
   const pendingLegacyCustomRangeRef = useRef(loadedTimeRange.pendingLegacyCustomRange);
@@ -759,8 +760,8 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
     apiKeyOptionsLoaded,
     apiKeyOptionsResolved,
   );
-  const apiKeyFilterReady = apiKeyFilterRequestState.ready;
-  const requestApiKeyId = apiKeyFilterRequestState.apiKeyId;
+  const apiKeyFilterReady = isViewer || apiKeyFilterRequestState.ready;
+  const requestApiKeyId = isViewer ? undefined : apiKeyFilterRequestState.apiKeyId;
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [versionInfo, setVersionInfo] = useState<VersionResponse | null>(null);
   const apiKeyOptionsRequestControllerRef = useRef<AbortController | null>(null);
@@ -993,7 +994,7 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
   const analysisRequestControllerRef = useRef<AbortController | null>(null);
 
   const tabOptions = useMemo(
-    () => getUsageTabOptions(t),
+    () => getUsageTabOptions(t).filter(({ value }) => !isViewer || value !== 'settings'),
     [t],
   );
   const apiKeySelectOptions = useMemo(
@@ -1027,6 +1028,7 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
   const cpaManagementURL = useMemo(() => getBackToCPALinkURL(status), [status]);
 
   const loadApiKeyOptions = useCallback(async () => {
+    if (isViewer) return;
     apiKeyOptionsRequestControllerRef.current?.abort();
     const controller = new AbortController();
     apiKeyOptionsRequestControllerRef.current = controller;
@@ -1944,7 +1946,7 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
     : '';
   // 只有需要时间范围的 tab 才渲染 Range 控件，避免 Credentials/Pricing 产生空白占位。
   const showRangeControls = shouldShowRangeControls(activeTab);
-  const showApiKeyFilter = shouldShowApiKeyFilter(activeTab);
+  const showApiKeyFilter = !isViewer && shouldShowApiKeyFilter(activeTab);
   const {
     requestsSparkline,
     tokensSparkline,
@@ -2023,10 +2025,10 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
             </MainActionButton>
           </div>
         </header> : <DashboardHeader
-          backToCPA={cpaManagementURL || undefined}
+          backToCPA={isViewer ? undefined : cpaManagementURL || undefined}
           onLogout={handleRequestLogout}
           loggingOut={loggingOut}
-          onCheckUpdates={shouldShowUpdateCheckButton(versionInfo) ? () => void handleUpdateCheck() : undefined}
+          onCheckUpdates={!isViewer && shouldShowUpdateCheckButton(versionInfo) ? () => void handleUpdateCheck() : undefined}
           checkingUpdates={updateCheckLoading}
           updateAvailable={hasNewVersion}
         />}
@@ -2254,12 +2256,12 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
                   onModelFilterChange={handleEventsModelFilterChange}
                   onSourceFilterChange={handleEventsSourceFilterChange}
                   onResultFilterChange={handleEventsResultFilterChange}
-                  onExport={handleEventsExport}
+                  onExport={isViewer ? undefined : handleEventsExport}
                   onLoadMore={loadMoreEvents}
                   onVisibleColumnIdsChange={setEventsVisibleColumnIds}
                   onColumnOrderChange={setEventsColumnOrder}
                   requestLogAccessEnabled={requestLogAccessEnabled}
-                  onRequestLogOpen={handleRequestLogOpen}
+                  onRequestLogOpen={isViewer ? undefined : handleRequestLogOpen}
                   requestLogLoadingEventId={requestLogLoadingEventId}
                   requestLogResponse={requestLogResponse}
                   requestLogError={requestLogError}
@@ -2305,11 +2307,11 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
                       onRefreshQuotaForAuthIndex={credentialsData.refreshQuotaForAuthIndex}
                       onResetQuotaForAuthIndex={credentialsData.resetQuotaForAuthIndex}
                       editFallbackRef={credentialEditFallbackRef}
-                      onEdit={(row) => setCredentialEditSelection({ kind: 'auth-file', row })}
+                      onEdit={isViewer ? undefined : (row) => setCredentialEditSelection({ kind: 'auth-file', row })}
                       onOpenDetails={(row) => handleCredentialDetailOpen({ kind: 'auth-file', row })}
                       statusPendingIdentityIds={credentialsData.credentialStatusPendingIdentityIds}
                       onToggleStatus={credentialsData.toggleAuthFileStatus}
-                      onSavePriority={credentialsData.saveAuthFilePriority}
+                      onSavePriority={isViewer ? undefined : credentialsData.saveAuthFilePriority}
                       onRefreshInspectionStatus={credentialsData.refreshQuotaInspectionStatus}
                       onStartInspection={credentialsData.startQuotaInspection}
                       onAfterInvalidAccountAction={credentialsData.refresh}
@@ -2326,7 +2328,7 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
                       sort={credentialsData.aiProviderSort}
                       loading={credentialsData.loading}
                       editFallbackRef={credentialEditFallbackRef}
-                      onEdit={(row) => setCredentialEditSelection({ kind: 'ai-provider', row })}
+                      onEdit={isViewer ? undefined : (row) => setCredentialEditSelection({ kind: 'ai-provider', row })}
                       onOpenDetails={(row) => handleCredentialDetailOpen({ kind: 'ai-provider', row })}
                       statusPendingIdentityIds={credentialsData.credentialStatusPendingIdentityIds}
                       onToggleStatus={credentialsData.toggleAiProviderStatus}
@@ -2391,10 +2393,10 @@ export function UsagePage({ onAuthRequired }: { onAuthRequired?: () => void }) {
         selection={currentCredentialDetailSelection}
         fallbackFocusRef={credentialEditFallbackRef}
         timeZone={credentialTimeZone}
-        onResetStats={handleCredentialStatsReset}
+        onResetStats={isViewer ? undefined : handleCredentialStatsReset}
         onAuthRequired={onAuthRequired}
         requestLogAccessEnabled={requestLogAccessEnabled}
-        onRequestLogOpen={handleRequestLogOpen}
+        onRequestLogOpen={isViewer ? undefined : handleRequestLogOpen}
         requestLogLoadingEventId={requestLogLoadingEventId}
         requestLogResponse={requestLogResponse}
         requestLogError={requestLogError}

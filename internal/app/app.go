@@ -5,10 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
+	"net/http"
 	"net/url"
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	"cpa-usage-keeper/internal/api"
 	"cpa-usage-keeper/internal/auth"
@@ -55,11 +58,12 @@ type App struct {
 	// DB 是统一 GORM 入口：普通查询由 dbresolver 路由到 reader，写入和默认事务留在 writer。
 	DB *gorm.DB
 	// ReadDB 只保留 reader 的生命周期和池状态入口；业务服务不得再自行选择数据库池。
-	ReadDB       *gorm.DB
-	Router       *gin.Engine
-	Poller       StatusProvider
-	RedisIngest  Runner
-	RedisProcess Runner
+	ReadDB         *gorm.DB
+	Router         *gin.Engine
+	CustomerRouter http.Handler
+	Poller         StatusProvider
+	RedisIngest    Runner
+	RedisProcess   Runner
 	// CPAErrors 是完全独立的 best-effort errors 订阅；停止或失败不影响 Usage 与 HTTP。
 	CPAErrors Runner
 	// UsageAggregation 是唯一串行调度三类派生聚合事务的后台 runner。
@@ -291,8 +295,13 @@ func NewWithConfig(cfg config.Config) (*App, error) {
 	}
 	authHandler := api.NewAuthHandler(authConfig, sessionManager)
 
+	var customerRouter http.Handler
+	if cfg.CustomerViewPort != 0 {
+		customerRouter = api.NewCustomerRouter(webui.Static, cfg.CustomerViewToken, cfg.CustomerBoardSites, usageService, usageIdentityService, quotaService, backgroundPoller)
+	}
 	return &App{
-		Config: &cfg,
+		CustomerRouter: customerRouter,
+		Config:         &cfg,
 		// 对外保留单一 DB 入口，现有服务和后台任务不需要感知物理池。
 		DB: db,
 		// ReadDB 只负责文件 reader 的状态和关闭；内存库与 DB 相同，关闭时只处理一次。
@@ -419,6 +428,26 @@ func (a *App) Run() error {
 
 	ctx := a.startBackgroundContext()
 	defer a.stopBackgroundTasks()
+	if a.Config.CustomerViewPort != 0 {
+		if a.CustomerRouter == nil {
+			return fmt.Errorf("missing customer router")
+		}
+		listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", a.Config.CustomerViewPort))
+		if err != nil {
+			return fmt.Errorf("customer view: %w", err)
+		}
+		viewer := NewHTTPServer(*a.Config, a.CustomerRouter)
+		viewer.ReadTimeout = 15 * time.Second
+		viewer.WriteTimeout = 75 * time.Second
+		defer viewer.Close()
+		stopViewer := context.AfterFunc(ctx, func() { _ = viewer.Close() })
+		defer stopViewer()
+		a.startBackgroundTask(func() {
+			if err := viewer.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				logrus.WithError(err).Error("customer listener stopped")
+			}
+		})
+	}
 	if a.Config.CustomerBoardDir != "" {
 		a.startBackgroundTask(func() {
 			board.Run(ctx, a.DB, a.RecentUsageCache, a.Config.CustomerBoardDir, a.Config.CustomerBoardSites)

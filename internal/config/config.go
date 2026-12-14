@@ -39,6 +39,8 @@ var (
 )
 
 type Config struct {
+	CustomerViewPort   int
+	CustomerViewToken  string `json:"-"`
 	CustomerBoardDir   string
 	CustomerBoardSites []string
 	// AppHost 是 Web 服务监听主机；空值保持监听所有可用网络接口的现有行为。
@@ -319,6 +321,15 @@ func Load(options LoadOptions) (*Config, error) {
 		return nil, fmt.Errorf("CPA_MANAGEMENT_KEY is required")
 	}
 	cfg.CustomerBoardDir = strings.TrimSpace(os.Getenv("CUSTOMER_BOARD_DIR"))
+	if port := strings.TrimSpace(os.Getenv("CUSTOMER_VIEW_PORT")); port != "" {
+		n, e := strconv.Atoi(port)
+		token := os.Getenv("CUSTOMER_VIEW_TOKEN")
+		if e != nil || n < 1024 || n > 65535 || !regexp.MustCompile(`^[a-f0-9]{64}$`).MatchString(token) {
+			return nil, fmt.Errorf("customer view needs a valid port and a 32-byte hex gateway token")
+		}
+		cfg.CustomerViewPort = n
+		cfg.CustomerViewToken = token
+	}
 	if cfg.CustomerBoardDir != "" {
 		if !filepath.IsAbs(cfg.CustomerBoardDir) || filepath.Dir(filepath.Clean(cfg.CustomerBoardDir)) == filepath.Clean(cfg.CustomerBoardDir) {
 			return nil, fmt.Errorf("CUSTOMER_BOARD_DIR must be an absolute, dedicated directory")
@@ -326,6 +337,8 @@ func Load(options LoadOptions) (*Config, error) {
 		if info, err := os.Stat(cfg.CustomerBoardDir); err != nil || !info.IsDir() {
 			return nil, fmt.Errorf("CUSTOMER_BOARD_DIR must already exist")
 		}
+	}
+	if cfg.CustomerBoardDir != "" || cfg.CustomerViewPort != 0 {
 		// Site links are visible to every reader. Only allow HTTPS hostnames, with no embedded credentials or query strings.
 		sitePattern := regexp.MustCompile(`^https://([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$`)
 		for _, site := range strings.Fields(os.Getenv("CUSTOMER_BOARD_SITES")) {

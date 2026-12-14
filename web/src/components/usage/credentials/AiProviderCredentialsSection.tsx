@@ -1,3 +1,4 @@
+import { isViewer } from '@/lib/viewer'
 import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import styles from './CredentialSections.module.scss'
@@ -38,9 +39,9 @@ export function AiProviderCredentialsSection({ rows, total, page, totalPages, pa
   return (
     <CredentialSectionShell
       title={t('usage_stats.credentials_ai_providers_title')}
-      subtitle={t('usage_stats.credentials_ai_providers_subtitle')}
+      subtitle={t(isViewer ? 'usage_stats.viewer_ai_providers' : 'usage_stats.credentials_ai_providers_subtitle')}
       countLabel={t('usage_stats.credentials_count', { count: total })}
-      titleExtra={(
+      titleExtra={isViewer ? undefined : (
         <div className={styles.credentialAuthFileTitleControls}>
           <label className={styles.credentialActiveOnlySwitch}>
             <span className={styles.credentialActiveOnlyLabel}>{t('usage_stats.credentials_ai_providers_active_only')}</span>
@@ -87,7 +88,7 @@ export function AiProviderCredentialsSection({ rows, total, page, totalPages, pa
               displayName={row.displayName}
               disabled={row.identity.disabled}
               pending={statusPendingIdentityIds?.has(row.identity.id || row.identity.identity) ?? false}
-              readOnly={row.identity.is_deleted}
+              readOnly={isViewer || row.identity.is_deleted}
               onToggle={(disabled) => onToggleStatus?.(row.identity.id || row.identity.identity, row.identity.identity, disabled)}
             />
           ) : (
@@ -117,7 +118,7 @@ export function AiProviderCredentialsSection({ rows, total, page, totalPages, pa
               <span className={styles.credentialDetailNameArrow} aria-hidden="true">‹</span>
             </button>
           ) : row.displayName}
-          subtitle={row.priorityLabel ? <span className={styles.credentialPriorityBadge}>{row.priorityLabel}</span> : undefined}
+          subtitle={!isViewer && row.priorityLabel ? <span className={styles.credentialPriorityBadge}>{row.priorityLabel}</span> : undefined}
           badges={null}
           metricsTitle={row.identity.stats_reset_at ? t('usage_stats.credentials_stats_since', { time: formatCredentialTimestamp(row.identity.stats_reset_at) ?? row.identity.stats_reset_at }) : undefined}
           metrics={(
@@ -137,10 +138,10 @@ export function AiProviderCredentialsSection({ rows, total, page, totalPages, pa
         total={total}
         totalPages={totalPages}
         pageSize={pageSize}
-        sortValue={sort}
+        sortValue={isViewer && sort === 'priority' ? 'total_requests' : sort}
         sortLabel={t('usage_stats.credentials_sort_label')}
         sortOptions={[
-          { value: 'priority', label: t('usage_stats.credentials_sort_priority') },
+          ...isViewer ? [] : [{ value: 'priority', label: t('usage_stats.credentials_sort_priority') }],
           { value: 'total_requests', label: t('usage_stats.credentials_sort_total_requests') },
           { value: 'total_tokens', label: t('usage_stats.credentials_sort_total_tokens') },
           { value: 'last_used_at', label: t('usage_stats.credentials_sort_last_used') },

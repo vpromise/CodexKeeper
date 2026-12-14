@@ -52,7 +52,8 @@ type snapshot struct {
 // recognize unambiguous addresses, and never display the whole local part.
 var emailForm = regexp.MustCompile(`^([a-zA-Z0-9_%-]+(?:[.][a-zA-Z0-9_%-]+)*)(?:[+][a-zA-Z0-9_.+-]+)?@((?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?[.])+[a-zA-Z]{2,63})$`)
 
-func maskedEmail(name string) string {
+// MaskedEmail returns a display-only address or an empty string for untrusted names.
+func MaskedEmail(name string) string {
 	if len(name) > 254 || strings.HasSuffix(strings.ToLower(name), ".json") {
 		return ""
 	}
@@ -155,7 +156,7 @@ func build(rows []entities.UsageIdentity, cache healthReader, now time.Time, sit
 		total := health.TotalSuccess + health.TotalFailure
 		a := account{Number: row.ID, Provider: provider, Plan: planLabel(row), Requests: number(total), Rate: percent(health.TotalSuccess, total), Tokens: number(row.TotalTokens)}
 		if kind == "oauth" {
-			a.Email = maskedEmail(row.Name)
+			a.Email = MaskedEmail(row.Name)
 		}
 		for _, b := range health.Buckets {
 			state := "idle"

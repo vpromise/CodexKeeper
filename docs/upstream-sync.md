@@ -13,6 +13,14 @@
 | 新增范围 | [从上次检查点到 main](https://github.com/Willxup/cpa-usage-keeper/compare/f47829741d6a3b65a95eeab8b4cf257a4614cb8b...fddb43f1648e8a2383cd19f44f6526fa60ebff1b) 共 138 个提交，315 个差异文件。正式版新增 122 个提交，另有上次已看过、现已发布的 #755 两个提交。未发布 16 个提交 |
 | 结果 | 适配 #755、#757、#764 的部分改动。新增可选的本机脱敏快照。原有 13 个决定按上次复评结论执行，本轮无新增待决上游选择 |
 
+## 本地增量 · 交互只读站
+
+基于 `afe61e01` 复用原版界面，客户监听器单独注册只读查询，账号脱敏，额度只读缓存。原管理端和可选的静态快照保留。上游审查边界维持不变。
+
+- `npm --prefix web run build`、`lint`、`typecheck` 及 1,318 项前端测试通过。模拟数据验证六个页面及凭证详情三个标签。
+- 开启 CGO 的 `go test -mod=readonly -count=1 ./cmd/... ./internal/...` 通过 2,606 项。macOS 跳过依赖 Linux 文件描述符的一项日志测试。API、仓储、额度、看板、配置及应用包的竞态检测通过 1,652 项。
+- 源码清单 SHA-256 为 `9c3b20088e528b056f3df423ee7384595e47432c41ba91cde4a41c2bffe1d5e4`，嵌入资源清单为 `ef2b63001656e47bb9dcd6ba57d61e6d6793ff2b384b6f2e18076a3fbcae9e0c`。按相对路径排序，以路径和文件 SHA-256 组成紧凑 JSON 对象。源码范围为 cmd、internal、assets、web 内的受控文件与根目录的 go.mod、go.sum、Makefile、Dockerfile。
+
 ## 上轮检查点存档
 
 | 项目 | 已核实状态 |

@@ -23,6 +23,26 @@ This fork reads the current CodexProxy management protocol. It does not add a
 module to CodexProxy. Pricing catalogs remain generic data sources; only native
 OpenAI/Anthropic model families have special price-selection rules.
 
+## Interactive read-only Keeper
+
+The optional viewer uses the original overview, realtime, analysis, request and
+credential pages. Everyone with access sees the same node-wide activity,
+including model, time, tokens, estimated cost and masked accounts. Use only for
+readers trusted with these statistics. Cached quota may be stale or unavailable.
+The viewer cannot refresh it, change settings, access raw logs or export data.
+
+1. Choose an unused unprivileged port for `CUSTOMER_VIEW_PORT`. Set
+   `CUSTOMER_VIEW_TOKEN` to 32 random bytes encoded as 64 lowercase hex digits
+   in a private environment file. Leave the port empty to disable the listener.
+2. Authenticate all paths at a separate HTTPS origin. Proxy its root only to
+   `127.0.0.1` on that port. Strip cookies and Authorization and overwrite
+   `X-Keeper-View` with the server-side token. Never expose it to clients.
+   Disable caching at the gateway and CDN. Keep the admin listener private.
+3. Optionally use `CUSTOMER_BOARD_SITES` for links to other readers. Check the
+   account list at `/auth-files` and confirm `/settings` returns 404. To retire a
+   static board, remove its routing, unset `CUSTOMER_BOARD_DIR` and take the old
+   HTML file out of service.
+
 ## Independent read-only customer board
 
 Set `CUSTOMER_BOARD_DIR` to an existing, dedicated absolute directory to generate

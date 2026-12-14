@@ -1,3 +1,4 @@
+import { isViewer } from '@/lib/viewer';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import './index.css';
@@ -24,7 +25,7 @@ function App() {
   const [loginError, setLoginError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const clearUsageStats = useUsageStatsStore((state) => state.clearUsageStats);
-  const isEmbeddedInCPAMC = isCPAMCEmbed();
+  const isEmbeddedInCPAMC = !isViewer && isCPAMCEmbed();
 
   const clearSession = useCallback(() => {
     clearEmbedSessionToken();
@@ -34,7 +35,7 @@ function App() {
 
   const loadSession = useCallback(async () => {
     const session = await getSession();
-    if (!session.authenticated || (session.role && session.role !== 'admin')) {
+    if (!session.authenticated || (isViewer ? session.role !== 'viewer' : (session.role && session.role !== 'admin'))) {
       clearSession();
       return false;
     }
@@ -77,7 +78,7 @@ function App() {
   if (authState === 'checking') {
     page = <div className="app-checking" aria-busy="true" />;
   } else if (authState === 'unauthenticated') {
-    page = <LoginPage loading={submitting} adminError={loginError} onPasswordSubmit={handlePasswordLogin} />;
+    page = isViewer ? <div className="app-checking">Unable to load the read-only dashboard.</div> : <LoginPage loading={submitting} adminError={loginError} onPasswordSubmit={handlePasswordLogin} />;
   } else {
     page = <UsagePage onAuthRequired={clearSession} />;
   }

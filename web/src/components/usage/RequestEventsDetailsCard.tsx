@@ -1,3 +1,4 @@
+import { isViewer } from '@/lib/viewer'
 import React, {
   useCallback,
   useEffect,
@@ -1187,7 +1188,9 @@ export function RequestEventsDetailsCard({
       },
     ];
 
-    return definitions;
+    return isViewer ? definitions.filter(({ id }) =>
+      !['api_key', 'client_ip', 'x_forwarded_for', 'user_agent', 'executor_type'].includes(id)
+    ) : definitions;
   }, [
     handleRequestEventsTooltipBlur,
     handleRequestEventsTooltipFocus,
@@ -1255,13 +1258,13 @@ export function RequestEventsDetailsCard({
               <IconSettings size={12} aria-hidden="true" />
               <span>{t('usage_stats.request_events_columns')}</span>
             </MainActionButton>
-            <RequestEventsExportMenu
+            {!isViewer && <RequestEventsExportMenu
               label={t('usage_stats.export')}
               csvLabel={t('usage_stats.export_csv')}
               jsonLabel={t('usage_stats.export_json')}
               exportingFormat={exportingFormat}
               onExport={onExport}
-            />
+            />}
           </div>
         }
       >

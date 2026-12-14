@@ -1,3 +1,4 @@
+import { isViewer } from '@/lib/viewer'
 import {
   useCallback,
   useEffect,
@@ -498,7 +499,7 @@ const buildRow = (
     clientIP,
     xForwardedFor,
     userAgent,
-    canExpand: [requestTier, responseTier, executorType, clientIP, xForwardedFor, userAgent]
+    canExpand: !isViewer && [requestTier, responseTier, executorType, clientIP, xForwardedFor, userAgent]
       .some((value) => value !== '-'),
   }
 }
@@ -701,12 +702,12 @@ export function CredentialRequestEventsList({
               </span>
             )}
           </td>
-          <td
+          {!isViewer && <td
             className={`${styles.stackedCell} ${styles.apiKey}`.trim()}
             data-credential-request-api-key={row.id}
           >
             {renderOverflowText('strong', row.apiKey)}
-          </td>
+          </td>}
           <CredentialRequestEventsModelCell
             row={row}
             tooltipLines={modelTooltipLines}
@@ -805,7 +806,7 @@ export function CredentialRequestEventsList({
             className={styles.detailRow}
             data-credential-request-event-details={row.id}
           >
-            <td colSpan={9}>
+            <td colSpan={isViewer ? 8 : 9}>
               <div className={styles.detailLayout}>
                 <section className={styles.detailGroup} data-credential-request-detail-group="request">
                   <h4>{t('usage_stats.credentials_detail_request_context')}</h4>
@@ -863,7 +864,7 @@ export function CredentialRequestEventsList({
           <thead>
             <tr>
               <th className={styles.timestamp}>{t('usage_stats.request_events_timestamp')}</th>
-              <th className={styles.apiKey}>{t('usage_stats.api_key_filter')}</th>
+              {!isViewer && <th className={styles.apiKey}>{t('usage_stats.api_key_filter')}</th>}
               <th className={styles.model}>{t('usage_stats.model_name')}</th>
               <th>{t('usage_stats.request_type')}</th>
               <th>{t('usage_stats.request_events_result')}</th>
@@ -878,7 +879,7 @@ export function CredentialRequestEventsList({
               {virtualPaddingTop > 0 ? (
                 <tbody aria-hidden="true">
                   <tr className={styles.virtualSpacerRow} style={{ height: `${virtualPaddingTop}px` }} aria-hidden="true" data-credential-request-events-spacer>
-                    <td colSpan={9} />
+                    <td colSpan={isViewer ? 8 : 9} />
                   </tr>
                 </tbody>
               ) : null}
@@ -886,7 +887,7 @@ export function CredentialRequestEventsList({
               {virtualPaddingBottom > 0 ? (
                 <tbody aria-hidden="true">
                   <tr className={styles.virtualSpacerRow} style={{ height: `${virtualPaddingBottom}px` }} aria-hidden="true" data-credential-request-events-spacer>
-                    <td colSpan={9} />
+                    <td colSpan={isViewer ? 8 : 9} />
                   </tr>
                 </tbody>
               ) : null}

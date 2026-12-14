@@ -1,3 +1,4 @@
+import { isViewer } from '@/lib/viewer'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal } from '@/components/ui/Modal'
@@ -155,9 +156,13 @@ export function CredentialDetailDrawer({
   }
   const quotaHistoryProvider = selection?.kind === 'auth-file' ? identity?.type?.trim().toLowerCase() : undefined
   const hasQuotaHistory = quotaHistoryProvider === 'codex' || quotaHistoryProvider === 'claude'
-  const availableTabs = useMemo<CredentialDetailTab[]>(() => hasQuotaHistory
-    ? ['overview', 'quota-history', 'requests', 'errors']
-    : ['overview', 'requests', 'errors'], [hasQuotaHistory])
+  const availableTabs = useMemo<CredentialDetailTab[]>(() => {
+    const tabs: CredentialDetailTab[] = ['overview']
+    if (hasQuotaHistory) tabs.push('quota-history')
+    tabs.push('requests')
+    if (!isViewer) tabs.push('errors')
+    return tabs
+  }, [hasQuotaHistory])
 
   const resetRequestEvents = useCallback(() => {
     firstPageControllerRef.current?.abort()
@@ -424,7 +429,7 @@ export function CredentialDetailDrawer({
       <div className={styles.drawerTitleText}>
         <strong>{row.displayName}</strong>
         <span data-credential-detail-subtitle>
-          {selection.kind === 'auth-file'
+          {isViewer ? identity.identity : selection.kind === 'auth-file'
             ? identity.file_name?.trim() || '-'
             : `${row.providerLabel} · ${row.typeLabel} · ${row.authTypeLabel}`}
         </span>
@@ -433,7 +438,7 @@ export function CredentialDetailDrawer({
         {selection.kind === 'auth-file' && selection.row.subscriptionBadge
           ? <CredentialSubscriptionBadge model={selection.row.subscriptionBadge} />
           : null}
-        <CredentialPriorityBadge>{row.priorityLabel || 'P0'}</CredentialPriorityBadge>
+        {!isViewer && <CredentialPriorityBadge>{row.priorityLabel || 'P0'}</CredentialPriorityBadge>}
         <span className={identity.disabled || identity.is_deleted ? styles.statusDisabled : styles.statusEnabled}>
           {identity.is_deleted
             ? t('usage_stats.deleted')
@@ -497,7 +502,7 @@ export function CredentialDetailDrawer({
             >
               {t('usage_stats.credentials_detail_requests_tab')}
             </button>
-            <button
+            {!isViewer && <button
               ref={errorsTabRef}
               id={errorsTabId}
               type="button"
@@ -511,7 +516,7 @@ export function CredentialDetailDrawer({
               onKeyDown={handleTabKeyDown}
             >
               {t('usage_stats.credentials_detail_errors_tab')}
-            </button>
+            </button>}
           </div>
           {((activeTab === 'requests' && eventsError && events.length === 0 && !eventsLoading)
             || (activeTab === 'errors' && errorEventsError && errorEvents.length === 0 && !errorEventsLoading)) ? (

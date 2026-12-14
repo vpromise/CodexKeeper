@@ -1,3 +1,4 @@
+import { isViewer } from '@/lib/viewer'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CategoryScaleOptions, ChartData, ChartOptions } from 'chart.js'
@@ -629,12 +630,12 @@ function CycleCard({
             count: cycle.observation_count,
           })}
         </small>
-        <Button type="button" variant="ghost" size="sm" className={styles.deleteCycle}
+        {!isViewer && <Button type="button" variant="ghost" size="sm" className={styles.deleteCycle}
           onClick={onDelete} disabled={deleteDisabled}
           aria-label={t('usage_stats.credentials_quota_history_delete_title')}
           title={t('usage_stats.credentials_quota_history_delete_title')}>
           <IconTrash2 size={15} aria-hidden="true" />
-        </Button>
+        </Button>}
       </div>
       <div className={styles.transitionHeader} aria-hidden="true">
         <span>{t('usage_stats.credentials_quota_history_change')}</span>

@@ -13,7 +13,7 @@ import (
 )
 
 var configEnvKeys = []string{
-	"CUSTOMER_BOARD_DIR", "CUSTOMER_BOARD_SITES",
+	"CUSTOMER_BOARD_DIR", "CUSTOMER_BOARD_SITES", "CUSTOMER_VIEW_TOKEN", "CUSTOMER_VIEW_PORT",
 	"APP_HOST", "APP_PORT", "APP_BASE_PATH", "CPA_PUBLIC_URL", "WORK_DIR", "CPA_BASE_URL", "CPA_MANAGEMENT_KEY", "POLL_INTERVAL",
 	"USAGE_SYNC_MODE", "REDIS_QUEUE_ADDR", "REDIS_QUEUE_TLS", "REDIS_QUEUE_BATCH_SIZE", "REDIS_QUEUE_RETRY_INTERVAL",
 	"SQLITE_PATH", "BACKUP_ENABLED", "BACKUP_DIR", "BACKUP_INTERVAL", "BACKUP_RETENTION_DAYS",
@@ -390,5 +390,30 @@ func TestBoardRequiresOptInAndOnlyLinksHTTPSOrigins(t *testing.T) {
 	cfg, err = LoadFromEnv()
 	if err != nil || cfg.CustomerBoardDir != dir || len(cfg.CustomerBoardSites) != 2 || cfg.CustomerBoardSites[0] != "https://one.example.org" {
 		t.Fatalf("valid board config: %v", err)
+	}
+}
+
+func TestCustomerViewRequiresPrivateGateway(t *testing.T) {
+	withIsolatedEnvFiles(t)
+	t.Setenv("CPA_BASE_URL", "http://127.0.0.1:8317")
+	t.Setenv("CPA_MANAGEMENT_KEY", "dummy")
+	t.Setenv("CUSTOMER_VIEW_PORT", "18082")
+	if _, err := LoadFromEnv(); err == nil {
+		t.Fatal("missing gateway token accepted")
+	}
+	t.Setenv("CUSTOMER_VIEW_TOKEN", strings.Repeat("a", 64))
+	t.Setenv("CUSTOMER_BOARD_SITES", "https://site.example.org")
+	c, e := LoadFromEnv()
+	if e != nil || c.CustomerViewPort != 18082 || len(c.CustomerBoardSites) != 1 || c.CustomerBoardDir != "" {
+		t.Fatal("expected viewer alone with one site")
+	}
+	t.Setenv("CUSTOMER_BOARD_SITES", "javascript:alert(1)")
+	if _, err := LoadFromEnv(); err == nil {
+		t.Fatal("invalid viewer origin accepted")
+	}
+	t.Setenv("CUSTOMER_VIEW_PORT", "0.0.0.0:18082")
+	t.Setenv("CUSTOMER_BOARD_SITES", "")
+	if _, err := LoadFromEnv(); err == nil {
+		t.Fatal("external bind accepted")
 	}
 }

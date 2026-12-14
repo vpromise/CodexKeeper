@@ -1,3 +1,4 @@
+import { isViewer, viewerSites } from '@/lib/viewer';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BrandLink } from '@/components/BrandLink';
@@ -20,6 +21,7 @@ interface DashboardHeaderProps {
 
 export function DashboardHeader({ backToCPA, identity, onLogout, loggingOut = false, onCheckUpdates, checkingUpdates = false, updateAvailable = false }: DashboardHeaderProps) {
   const { t, i18n } = useTranslation();
+  const viewerLabel = t('usage_stats.viewer_label');
   const theme = useThemeStore((state) => state.theme);
   const setTheme = useThemeStore((state) => state.setTheme);
   const [open, setOpen] = useState(false);
@@ -49,7 +51,8 @@ export function DashboardHeader({ backToCPA, identity, onLogout, loggingOut = fa
   return <header className={styles.header} data-dashboard-header>
     <BrandLink className={styles.brand} />
     <div className={styles.actions}>
-      {backToCPA && <a className={styles.back} href={backToCPA} target="_blank" rel="noreferrer" aria-label={t('usage_stats.back_to_cpa_aria')}><span className={styles.backFull}>{t('usage_stats.back_to_cpa')}</span><span className={styles.backShort}>CPA</span><IconExternalLink size={14} aria-hidden="true" /></a>}
+      {!isViewer && backToCPA && <a className={styles.back} href={backToCPA} target="_blank" rel="noreferrer" aria-label={t('usage_stats.back_to_cpa_aria')}><span className={styles.backFull}>{t('usage_stats.back_to_cpa')}</span><span className={styles.backShort}>CPA</span><IconExternalLink size={14} aria-hidden="true" /></a>}
+      {isViewer && <span className={styles.identity}>{viewerLabel}</span>}
       {identity && <span className={styles.identity} title={identity}>{identity}</span>}
       <Select
         value={language}
@@ -73,9 +76,9 @@ export function DashboardHeader({ backToCPA, identity, onLogout, loggingOut = fa
       >
         <span data-dashboard-theme={selectedTheme}><ThemeIcon size={20} aria-hidden="true" /></span>
       </button>
-      <button ref={buttonRef} type="button" className={styles.more} aria-label={t('usage_stats.more_actions')} aria-haspopup="menu" aria-controls={menuId} aria-expanded={open} onClick={() => setOpen((value) => !value)} onKeyDown={(event) => {
+      {(!isViewer || viewerSites.length > 0) && <button ref={buttonRef} type="button" className={styles.more} aria-label={t('usage_stats.more_actions')} aria-haspopup="menu" aria-controls={menuId} aria-expanded={open} onClick={() => setOpen((value) => !value)} onKeyDown={(event) => {
         if (event.key === 'ArrowDown') { event.preventDefault(); setOpen(true); }
-      }}><IconMoreHorizontal size={20} aria-hidden="true" />{updateAvailable && <span className={styles.updateDot} />}</button>
+      }}><IconMoreHorizontal size={20} aria-hidden="true" />{updateAvailable && <span className={styles.updateDot} />}</button>}
       {open && <div ref={menuRef} className={styles.menu} id={menuId} role="menu" aria-label={t('usage_stats.more_actions')} onBlur={(event) => {
         // Safari touch clicks can blur before click with no related target; let the menu action finish.
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget) && !buttonRef.current?.contains(event.relatedTarget)) setOpen(false);
@@ -86,13 +89,17 @@ export function DashboardHeader({ backToCPA, identity, onLogout, loggingOut = fa
         if (next >= 0) { event.preventDefault(); buttons[next]?.focus(); }
       }}>
         {identity && <div className={styles.menuIdentity}>{identity}</div>}
-        {onCheckUpdates && <button type="button" role="menuitem" onClick={onCheckUpdates} disabled={checkingUpdates} aria-busy={checkingUpdates}>{checkingUpdates ? <LoadingSpinner size={14} /> : null}{t(checkingUpdates ? 'common.loading' : 'usage_stats.check_updates')}{updateAvailable && <span className={styles.updateDot} />}</button>}
-        <button type="button" role="menuitem" disabled={loggingOut} aria-busy={loggingOut} onClick={() => {
+        {!isViewer && onCheckUpdates && <button type="button" role="menuitem" onClick={onCheckUpdates} disabled={checkingUpdates} aria-busy={checkingUpdates}>{checkingUpdates ? <LoadingSpinner size={14} /> : null}{t(checkingUpdates ? 'common.loading' : 'usage_stats.check_updates')}{updateAvailable && <span className={styles.updateDot} />}</button>}
+        {isViewer ? viewerSites.map((site) => (
+          <button key={site} type="button" role="menuitem" onClick={() => window.location.assign(site)}>
+            {new URL(site).hostname} <IconExternalLink size={13} />
+          </button>
+        )) : <button type="button" role="menuitem" disabled={loggingOut} aria-busy={loggingOut} onClick={() => {
           // 菜单项即将卸载，让退出确认框记录仍在页面上的焦点入口。
           buttonRef.current?.focus({ preventScroll: true });
           setOpen(false);
           onLogout();
-        }}>{loggingOut ? <LoadingSpinner size={14} /> : null}{t(loggingOut ? 'common.loading' : 'common.logout')}</button>
+        }}>{loggingOut ? <LoadingSpinner size={14} /> : null}{t(loggingOut ? 'common.loading' : 'common.logout')}</button>}
       </div>}
     </div>
   </header>;
