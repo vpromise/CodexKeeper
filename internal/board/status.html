@@ -23,7 +23,7 @@ strong{display:block;font-size:clamp(21px,3vw,30px);letter-spacing:-.8px;overflo
 section{margin-top:22px;overflow:hidden}section>.row{padding:20px 24px}.key{gap:5px}.key i{width:9px;height:9px}
 .grid{display:grid;grid-template-columns:minmax(135px,1fr) minmax(180px,1.5fr) 1fr .7fr 1.1fr;gap:18px;align-items:center;text-align:right;padding:18px 24px;border-top:1px solid var(--line)}
 .labels{padding-block:10px;background:var(--bg)}.grid>:nth-child(-n+2){text-align:left}
-.id{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.bars{display:flex;gap:3px;height:24px}
+.email{flex-basis:100%;min-width:0;overflow-wrap:anywhere}.id{min-width:0;display:flex;gap:6px;flex-wrap:wrap;align-items:center}.bars{display:flex;gap:3px;height:24px}
 i{display:block;border-radius:3px;background:var(--idle)}.bars i{flex:1}.ok{background:var(--ok)}.mixed{background:var(--mix)}.failed{background:var(--fail)}
 .empty{text-align:center;padding:38px 10px}footer{margin:18px 0 30px}.cell small{display:none}
 @media(max-width:820px){
@@ -45,19 +45,19 @@ header{padding:16px 0}.intro{margin:24px 0 16px}.kpis{grid-template-columns:1fr 
 <div class="kpi"><span>成功次数</span><strong>{{.Success}}</strong></div>
 <div class="kpi"><span>成功率</span><strong>{{.Rate}}</strong></div>
 </div>
+{{range .Groups}}
 <section>
-<div class="row"><h2>账号状态</h2><div class="legend"><span class="key"><i class="ok"></i>全部成功</span><span class="key"><i class="mixed"></i>部分失败</span><span class="key"><i class="failed"></i>全部失败</span><span class="key"><i></i>无调用</span></div></div>
-{{if .Accounts}}
-<div class="grid labels"><span>账号编号</span><span>每格 10 分钟 · 右侧最新</span><span>调用次数</span><span>成功率</span><span>累计 Token</span></div>
+<div class="row"><h2>{{.Provider}} · {{len .Accounts}} 个账号</h2><div class="legend"><span class="key"><i class="ok"></i>全部成功</span><span class="key"><i class="mixed"></i>部分失败</span><span class="key"><i class="failed"></i>全部失败</span><span class="key"><i></i>无调用</span></div></div>
+<div class="grid labels"><span>账号信息</span><span>每格 10 分钟 · 右侧最新</span><span>调用次数</span><span>成功率</span><span>累计 Token</span></div>
 {{range .Accounts}}
 <div class="grid">
-<div class="id"><b>{{.Provider}} #{{printf "%03d" .Number}}</b>{{if .Plan}}<span class="tag">{{.Plan}}</span>{{end}}</div>
+<div class="id"><b>{{.Provider}} #{{printf "%03d" .Number}}</b>{{if .Plan}}<span class="tag">{{.Plan}}</span>{{end}}{{if .Email}}<small class="email">{{.Email}}</small>{{end}}</div>
 <div class="bars" aria-label="近 5 小时，每格 10 分钟，右侧最新">{{range .Bars}}<i class="{{.}}" title="{{if eq . "ok"}}全部成功{{else if eq . "failed"}}全部失败{{else if eq . "mixed"}}部分失败{{else}}无调用{{end}}"></i>{{end}}</div>
 <div class="cell"><small>调用次数</small>{{.Requests}}</div><div class="cell"><small>成功率</small>{{.Rate}}</div><div class="cell"><small>累计 Token</small>{{.Tokens}}</div>
 </div>
 {{end}}
-{{else}}<p class="empty">暂无启用的账号</p>{{end}}
 </section>
+{{else}}<section><p class="empty">暂无启用的账号</p></section>{{end}}
 <footer>统计本节点实际执行的调用，含共用账号的其他流量。累计 Token 为账号历史总量。套餐来自最近一次有效记录。<br>页面每 30 秒刷新，请以快照时间判断数据是否及时。</footer>
 </main>
 </body></html>

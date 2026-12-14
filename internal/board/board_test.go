@@ -27,7 +27,7 @@ func TestCustomerFileOnlyContainsDisplayFields(t *testing.T) {
 	const private = "do-not-export@example.invalid"
 	plan := "max-20x"
 	rows := []entities.UsageIdentity{
-		{ID: 2, Type: "claude", Provider: "Claude", AuthType: 1, Identity: "private-index", Name: private, Alias: new(private), FilePath: new("/private/accounts/" + private), Note: new("secret-note"), ObservedPlan: &plan, PlanObservedAtNS: new(int64(1234)), TotalTokens: 1234567},
+		{ID: 2, Type: "claude", Provider: "Claude", AuthType: 1, Identity: "private-index", Name: "abcsecret@gmail.com", Alias: new(private), FilePath: new("/private/accounts/" + private), Note: new("secret-note"), ObservedPlan: &plan, PlanObservedAtNS: new(int64(1234)), TotalTokens: 1234567},
 		{ID: 1, Type: "codex", Provider: private, AuthType: 2, Identity: "private-index", LookupKey: "secret-key", Name: private},
 		{ID: 3, Type: "codex", AuthType: 1, Identity: "inactive", Disabled: new(true)},
 		{ID: 4, Type: "codex", AuthType: 1, Identity: "removed", IsDeleted: true},
@@ -61,12 +61,12 @@ func TestCustomerFileOnlyContainsDisplayFields(t *testing.T) {
 		t.Fatal(err)
 	}
 	html := string(raw)
-	for _, bad := range []string{private, "secret-", "private-index", "sk-never", "request-private", "/private/", "#003", "#004", "#006", "/api/", "<script", "ZgotmplZ"} {
+	for _, bad := range []string{private, "abcsecret", "do-***", "secret-", "private-index", "sk-never", "request-private", "/private/", "#003", "#004", "#006", "/api/", "<script", "ZgotmplZ"} {
 		if strings.Contains(html, bad) {
 			t.Errorf("unsafe or ineligible field %q appeared", bad)
 		}
 	}
-	for _, want := range []string{"Codex #001", "Claude #002", "Codex #005", "Max 20×", "1,234,567", "50.0%", "100%", "0.0%", "—", `href="https://second.example.org"`} {
+	for _, want := range []string{"abc***@gmail.com", "Codex #001", "Claude #002", "Codex #005", "Max 20×", "1,234,567", "50.0%", "100%", "0.0%", "—", `href="https://second.example.org"`} {
 		if !strings.Contains(html, want) {
 			t.Errorf("missing %q", want)
 		}
@@ -106,5 +106,19 @@ func TestEmptyBoardAndRounding(t *testing.T) {
 	}
 	if percent(99999, 100000) != ">99.9%" || percent(0, 0) != "—" {
 		t.Fatal("incorrect success rate")
+	}
+}
+
+func TestCustomerMaskedEmail(t *testing.T) {
+	for raw, want := range map[string]string{
+		"abcdef@gmail.com": "abc***@gmail.com", "ab+work@EXAMPLE.org": "a***@example.org",
+		"abc@example.org": "ab***@example.org", "xy@example.org": "x***@example.org", "z@example.org": "***@example.org",
+		" alias <abc@example.org> ": "", "example.invalid": "", "x@y": "", "x@bad..mail.com": "",
+		"alice@gmail.com.json": "", "abc@foo.com/secret": "", "a@x.test@other.org": "", "bad@a-.com": "",
+		"\nabc@example.org": "", "abc..xyz@example.org": "", "abc@foo.invalid\r\n": "", "<b>@example.org": "",
+	} {
+		if got := maskedEmail(raw); got != want {
+			t.Errorf("maskedEmail(%q) = %q, want %q", raw, got, want)
+		}
 	}
 }

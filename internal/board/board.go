@@ -10,6 +10,7 @@ import (
 	"html/template"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -31,15 +32,35 @@ var page = template.Must(template.New("board").Parse(markup))
 
 // Do not pass entities, quota payloads, free-form labels or server errors to the template.
 type account struct {
-	Number                                 int64
-	Provider, Plan, Requests, Rate, Tokens string
-	Bars                                   []string
+	Number                                        int64
+	Provider, Plan, Requests, Rate, Tokens, Email string
+	Bars                                          []string
+}
+type group struct {
+	Provider string
+	Accounts []account
 }
 type snapshot struct {
+	Groups                  []group
 	Generated               string
 	Sites                   []string
 	Accounts                []account
 	Requests, Success, Rate string
+}
+
+// OAuth Name may fall back to a label, a file name or an index. Only
+// recognize unambiguous addresses, and never display the whole local part.
+var emailForm = regexp.MustCompile(`^([a-zA-Z0-9_%-]+(?:[.][a-zA-Z0-9_%-]+)*)(?:[+][a-zA-Z0-9_.+-]+)?@((?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?[.])+[a-zA-Z]{2,63})$`)
+
+func maskedEmail(name string) string {
+	if len(name) > 254 || strings.HasSuffix(strings.ToLower(name), ".json") {
+		return ""
+	}
+	m := emailForm.FindStringSubmatch(name)
+	if m == nil || strings.IndexByte(name, '@') > 64 {
+		return ""
+	}
+	return m[1][:min(3, len(m[1])-1)] + "***@" + strings.ToLower(m[2])
 }
 
 func percent(success, total int64) string {
@@ -133,6 +154,9 @@ func build(rows []entities.UsageIdentity, cache healthReader, now time.Time, sit
 		}
 		total := health.TotalSuccess + health.TotalFailure
 		a := account{Number: row.ID, Provider: provider, Plan: planLabel(row), Requests: number(total), Rate: percent(health.TotalSuccess, total), Tokens: number(row.TotalTokens)}
+		if kind == "oauth" {
+			a.Email = maskedEmail(row.Name)
+		}
 		for _, b := range health.Buckets {
 			state := "idle"
 			switch {
@@ -149,7 +173,20 @@ func build(rows []entities.UsageIdentity, cache healthReader, now time.Time, sit
 		success += health.TotalSuccess
 		out.Accounts = append(out.Accounts, a)
 	}
-	sort.Slice(out.Accounts, func(i, j int) bool { return out.Accounts[i].Number < out.Accounts[j].Number })
+	sort.Slice(out.Accounts, func(i, j int) bool {
+		a, b := out.Accounts[i], out.Accounts[j]
+		if a.Provider != b.Provider {
+			return a.Provider < b.Provider
+		}
+		return a.Number < b.Number
+	})
+	for _, a := range out.Accounts {
+		if len(out.Groups) == 0 || out.Groups[len(out.Groups)-1].Provider != a.Provider {
+			out.Groups = append(out.Groups, group{Provider: a.Provider})
+		}
+		g := &out.Groups[len(out.Groups)-1]
+		g.Accounts = append(g.Accounts, a)
+	}
 	out.Requests, out.Success, out.Rate = number(requests), number(success), percent(success, requests)
 	return out, nil
 }
@@ -181,8 +218,10 @@ func refresh(ctx context.Context, db *gorm.DB, cache healthReader, dir string, s
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	var rows []entities.UsageIdentity
-	// Explicit projection keeps email, alias, lookup keys, paths and notes out of this read.
-	if err := db.WithContext(ctx).Select("id, identity, auth_type, type, provider, total_tokens, plan_type, observed_plan, plan_observed_at_ns").
+	// Read the OAuth display name for masking only. Do not select key names,
+	// aliases, paths, notes or file names, including the file-name fallback.
+	if err := db.WithContext(ctx).Select(`id, identity, auth_type, type, provider, total_tokens, plan_type, observed_plan, plan_observed_at_ns,
+            CASE WHEN auth_type = ? AND (file_name IS NULL OR file_name <> name) THEN name ELSE '' END AS name`, entities.UsageIdentityAuthTypeAuthFile).
 		Where("is_deleted = ? AND (disabled IS NULL OR disabled = ?)", false, false).Find(&rows).Error; err != nil {
 		return err
 	}

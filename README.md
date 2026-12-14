@@ -41,7 +41,10 @@ Every reader sees the same node-wide totals, including shared usage. Use a
 different solution when readers must be isolated by customer or channel.
 Active native accounts have local numbers, last known plans, a five-hour
 activity view with ten-minute buckets, success rates and lifetime tokens.
-No account emails, aliases, keys, file names or request records are rendered.
+Accounts are grouped by provider. Recognized OAuth addresses show at most
+three leading characters and the domain, e.g. `abc***@gmail.com`. At least one
+character is hidden and plus tags are removed. Unrecognized names, full
+emails, aliases, keys, file names and request records are never rendered.
 No extra collector, customer API, new login role or cross-node sync is needed.
 
 Selected [v2.2.2 changes](https://github.com/Willxup/cpa-usage-keeper/releases/tag/v2.2.2)
